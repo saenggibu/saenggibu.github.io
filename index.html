@@ -3962,6 +3962,18 @@ document.addEventListener("keydown",e=>{ if (e.key==="Escape" && !$("#modalBg").
 
 // ---------- API 키 설정 ----------
 const keyStore = p => p==="gemini" ? KEY_KEY : KEY_KEY.replace("gemini",p);
+// 나만 쓰는 링크(2026-12-02 사용자 '나만 쓸 링크도 만들어서 배포판 옆에 둬'): 주소 끝 '#ck=<Claude API 키>'로 열면 이 브라우저에 Claude 키를 기억하고
+// AI 회사를 Claude 로 바꾼 뒤 주소창에서는 바로 지움. '#' 뒤는 서버(깃허브)로 가지 않음. 링크는 잠긴 내 앱 대시보드에만 둠
+(function importKeyFromHash(){
+  try{
+    const h = new URLSearchParams(String(location.hash||"").replace(/^#/,""));
+    const k = (h.get("ck")||"").trim();
+    if (!/^sk-ant-[\x21-\x7e]{20,}$/.test(k)) return;
+    localStorage.setItem(keyStore("claude"), k);
+    state.provider = "claude"; save();
+    history.replaceState(null, "", location.pathname + location.search);
+  }catch(e){}
+})();
 let keyBoxReady = false;
 function applyProv(){
   const p=curProv(), P=PROV[p], sel=$("#modelSel");
