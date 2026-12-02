@@ -213,6 +213,8 @@ button.chk-chip.fixing{opacity:1;border-style:dashed;border-color:currentColor}
 .guide a{color:var(--accent);font-weight:600}
 .guide ol{margin:4px 0 0;padding-left:1.2em}
 .guide .tag{font-size:.75rem;font-weight:600;padding:0 6px;border-radius:99px;background:var(--accent-soft);color:var(--accent);margin-left:4px}
+.guide .paynote{display:block;margin:6px 0 4px;padding:5px 9px;border-left:4px solid var(--hl);background:#fff8d6;color:#2a2300;border-radius:6px}
+.guide .g .paynote b{display:inline;margin:0}
 .guide .tag.paid{background:var(--warn-soft);color:var(--warn)}
 @media (max-width:640px){.keyrow{grid-template-columns:1fr}}
 .foot{font-size:.8rem;color:var(--muted);text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
@@ -353,9 +355,11 @@ kbd{font-family:inherit;font-size:.8em;border:1px solid var(--line);border-botto
           <span class="hint">무료(하루 한도 있음). 무료 키로 보낸 내용은 구글이 볼 수 있어요.</span></div>
         <div class="g" data-prov="claude"><b>앤트로픽(Claude) <span class="tag paid">유료</span></b>
           <ol><li>AI 회사에서 앤트로픽(Claude) 선택</li><li><a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude 개발자 콘솔</a> 가입</li><li>결제수단 등록·크레딧 충전</li><li><b style="display:inline">Create Key</b>로 키 발급 → 붙여넣기</li></ol>
+          <span class="paynote"><b>Claude 구독과는 별개예요.</b> 구독 중이어도 여기서 카드를 따로 등록해야 하고, 쓴 만큼 요금이 나가요.</span>
           <span class="hint">모델 기본값 claude-sonnet-5-5 · 더 싸게는 claude-haiku-5-5</span></div>
         <div class="g" data-prov="openai"><b>오픈AI(ChatGPT) <span class="tag paid">유료</span></b>
           <ol><li>AI 회사에서 오픈AI(ChatGPT) 선택</li><li><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI 플랫폼</a> 가입</li><li>결제수단 등록·크레딧 충전</li><li><b style="display:inline">Create new secret key</b>로 키 발급 → 붙여넣기</li></ol>
+          <span class="paynote"><b>ChatGPT 구독과는 별개예요.</b> 구독 중이어도 여기서 카드를 따로 등록해야 하고, 쓴 만큼 요금이 나가요.</span>
           <span class="hint">모델 기본값 gpt-6-luna(가장 쌈) · 더 정교하게는 gpt-6.1-terra</span></div>
       </div>
       <p class="hint" style="margin:10px 0 0">키는 비밀번호처럼 보관하고, 새면 바로 지우고 새로 만드세요. 유료 키는 월 사용 한도를 걸어 두세요.</p>
