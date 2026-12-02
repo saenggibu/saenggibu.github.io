@@ -151,6 +151,8 @@ table.imp tr.detail td{background:var(--surface2)}
 .meter{font-variant-numeric:tabular-nums;font-weight:600}
 .meter.ok{color:var(--good)} .meter.low{color:var(--warn)} .meter.over{color:var(--bad)}
 .thin-note{font-size:.76rem;line-height:1.45;color:var(--warn);background:var(--warn-soft);border-radius:6px;padding:5px 9px}
+.essay-tip{margin:12px 0;padding:7px 12px;border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:6px;font-size:.95rem;color:var(--ink,inherit)}
+.essay-tip b{display:inline}
 .ai-note{font-size:.76rem;line-height:1.5;color:var(--warn);background:var(--warn-soft);border-radius:6px;padding:5px 9px}
 .ai-note b{display:inline;font-weight:700}
 .by-tag{font-weight:500;color:var(--muted);font-size:.72rem;flex-basis:100%;text-align:right}
@@ -1809,6 +1811,7 @@ function renderPanel(){
         el("li",{},el("b",{},"탭 만들기")," — 탭 이름을 적고 생기부 항목(세특·자율·동아리·진로·행특)을 고르면 끝"),
         el("li",{},el("b",{},"학생 넣기")," — 소감문 파일·폴더를 끌어다 놓거나, 파일을 복사해 붙여넣기(Ctrl+V). 학번별로 알아서 나눠요"),
         el("li",{},el("b",{},"생기부 생성")," — 노란 단추 한 번이면 모든 학생 초안 완성")),
+      el("p",{class:"essay-tip"}, el("b",{},"학생이 직접 쓴 소감문을 넣으면 결과가 좋아요."), " 한 일·과정·느낀 점이 자세할수록 그 학생만의 글이 됩니다. 아직 안 받았다면 ‘소감문(질문) 작성하기’로 받아 보세요."),
       el("div",{class:"row",style:"gap:10px;flex-wrap:wrap"},
         el("button",{class:"hl",onclick:()=>openNewTab(), style:"padding:10px 18px;font-size:.95rem"},"+ 첫 탭 만들기"),
         el("button",{id:"essayGuideBtn",onclick:()=>openEssayGuide({}), style:"padding:10px 18px;font-size:.95rem", title:"소감문을 어떤 질문으로 받으면 좋은지 항목별 질문과 예시를 보여 줘요"},"소감문(질문) 작성하기"))));
@@ -1952,6 +1955,7 @@ function renderPanel(){
   const list = el("div",{class:"students",style:"margin-top:10px"});
   if (!s.students.length){
     list.append(el("div",{class:"empty-state"},"아직 학생이 없어요. 소감문 ",el("b",{},"파일·폴더를 끌어다 놓거나 Ctrl+V")," 하세요.",
+      el("p",{class:"essay-tip",style:"text-align:left;max-width:640px;margin:10px auto 0"}, el("b",{},"학생이 직접 쓴 소감문을 넣으면 결과가 좋아요."), " 한 일·과정·느낀 점이 자세할수록 그 학생만의 글이 됩니다."),
       el("div",{class:"row",style:"margin-top:10px;justify-content:center;flex-wrap:wrap;gap:8px"},
         el("button",{class:"primary-soft",onclick:()=>openImport(s),disabled:!!running},"자료 불러오기"),
         el("button",{onclick:()=>openEssayQs(s)},"소감문 질문지 (아직 소감문을 안 받았다면)")),
