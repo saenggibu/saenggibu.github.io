@@ -37,7 +37,7 @@ h2{font-size:1rem;margin:0;font-weight:700}
 .sub{color:var(--muted);font-size:.9rem;margin:2px 0 0}
 header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
 .top-right{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto}
-.top-right #getXlsm,.top-right .badge{font-size:.98rem;padding:7px 14px;min-height:36px}
+.top-right #getXlsm,.top-right #getManual,.top-right .badge{font-size:.98rem;padding:7px 14px;min-height:36px}
 .top-right .badge .dot{width:9px;height:9px}
 .top-right .hint{flex-basis:100%;max-width:420px;margin-left:auto;text-align:right}
 .fs-group{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface)}
@@ -284,6 +284,7 @@ kbd{font-family:inherit;font-size:.8em;border:1px solid var(--line);border-botto
     <div class="top-right">
       <span class="fs-group" id="fsGroup" role="group" aria-label="글자 크기"></span>
       <button class="sm" id="getXlsm" title="엑셀(윈도우)에서 쓰는 판(매크로). 받은 파일은 오른쪽 클릭 → 속성 → ‘차단 해제’ 뒤 열고 ‘콘텐츠 사용’을 누르세요.">엑셀판 받기 (.xlsm)</button>
+      <button class="sm" id="getManual" title="웹판·엑셀판 사용 설명서(PDF). 키 받는 법·쓰는 순서·자주 묻는 것이 그림과 함께 있어요.">설명서 받기 (.pdf)</button>
       <span class="hint" id="xlsmHint" hidden></span>
       <span id="modeBadge" class="badge"><span class="dot"></span><span id="modeText">AI 연결 확인 중…</span></span>
     </div>
@@ -4072,6 +4073,25 @@ $("#getXlsm").addEventListener("click", async ()=>{
   const a = document.createElement("a"); a.href = XLSM_URL; a.download = XLSM_NAME; a.rel = "noopener";
   document.body.append(a); a.click(); setTimeout(()=>a.remove(), 1000);
   tell("엑셀판을 내려받아요. " + after, "good");
+});
+// 설명서 받기(2026-12-02 사용자 '설명서 최신화해서 상단 엑셀판 받기 옆에 첨부해'): build.py 가 링크판 저장소에 올려 두는 설명서 PDF
+const MANUAL_NAME = "생기부_자동_생성기_설명서.pdf", MANUAL_URL = "https://saenggibu.github.io/" + encodeURIComponent(MANUAL_NAME);
+$("#getManual").addEventListener("click", async ()=>{
+  const b = $("#getManual"), h = $("#xlsmHint");
+  const tell = (msg, cls) => { h.textContent = msg; h.hidden = false; h.className = "hint" + (cls==="bad" ? " red" : ""); setStatus(msg, cls); };
+  if (downloadsApi){   // Claude 화면 안: 링크 내려받기가 막혀 있어 받아서 저장
+    try{
+      b.disabled = true;
+      const r = await fetch(MANUAL_URL); if (!r.ok) throw new Error("fetch");
+      await downloadsApi.save({filename: MANUAL_NAME, data: new Uint8Array(await r.arrayBuffer())});
+      tell("설명서(PDF)를 저장했어요.", "good");
+    }catch(e){ if (!(e && e.code==="declined")) tell("이 화면에서는 설명서를 받지 못했어요. 인터넷 창에서 https://saenggibu.github.io/ 를 열어 오른쪽 위 ‘설명서 받기’를 누르세요.", "bad"); }
+    finally{ b.disabled = false; }
+    return;
+  }
+  const a = document.createElement("a"); a.href = MANUAL_URL; a.download = MANUAL_NAME; a.rel = "noopener"; a.target = "_blank";
+  document.body.append(a); a.click(); setTimeout(()=>a.remove(), 1000);
+  tell("설명서(PDF)를 내려받아요. 받은 파일을 열어 보세요.", "good");
 });
 
 // 글자 크기(2026-11-06 사용자 '가가가가 형식으로 글자 크기 변경하는 단추'): 네 단계, 이 브라우저에 기억(prefs.fs)
