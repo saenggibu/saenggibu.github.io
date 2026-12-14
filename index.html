@@ -504,6 +504,16 @@ html.ck-lock{overflow:hidden}
   .ck-td.empty{display:none}
   .ck-ai span{flex:1;min-width:0}
 }
+
+/* 생기부·소감문 글 상자 펴기/접기(두 탭 공용) — 펼침은 글 길이만큼, 접힘은 3줄 */
+textarea.fold-on{field-sizing:content;min-height:calc(var(--fold-rows,4) * 1.65em + 18px);overflow:hidden}
+textarea.fold-off{field-sizing:fixed;height:calc(3 * 1.65em + 18px)!important;min-height:0!important;overflow:hidden;resize:none;color:var(--muted);cursor:pointer;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
+.fold-bar{display:flex;justify-content:flex-end;margin:0 0 -2px}
+.fold-tg{min-height:30px;padding:3px 10px;font-size:.8rem;font-weight:600;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--muted)}
+.fold-tg:hover{color:var(--fg);background:var(--surface2)}
+.col-label:has(.fold-tg){justify-content:flex-start;align-items:center}.col-label:has(.fold-tg)>span:first-child{margin-right:auto}
+.col-label .meta + .fold-tg,.col-label .meter + .fold-tg{margin-left:6px}
+.ck-form .f>.ck-in{flex:none}   /* 글 붙여넣기 창 과목·이름 칸이 세로로 늘어나던 것 */
 /* ▲점검기 CSS▲ */
 </style>
 </head>
@@ -629,7 +639,7 @@ html.ck-lock{overflow:hidden}
 
 <script>
 "use strict";
-const APP_VERSION = "2026.12.02";
+const APP_VERSION = "2026.12.14";
 // ---------- 기본값 ----------
 const CATS = [
   {key:"세특", label:"교과세특", max:1500},
@@ -4956,6 +4966,13 @@ async function chkReadSheet(buf, ext, defGrade){
     }
     if (hi < 0) continue;
     const head = A[hi];
+    // 이 도구의 엑셀판 학생 탭(1행 '과목' B1, 2행 '항목' B2, 5행 머리줄 · H칸 '생기부 문장'): 과목·항목은 B1·B2 에서, 글은 H칸만(소감문·확인할 것·메모 칸은 뺌)
+    let xlArea = null, xlSubj = "";
+    const xlText = head.findIndex(v => /^생기부\s*문장/.test(chkNz(v)));
+    if (xlText >= 0 && /^과목$/.test(chkNz(A[0] && A[0][0])) && /^항목$/.test(chkNz(A[1] && A[1][0]))){
+      col.text = xlText; delete col.subject; delete col.area;
+      xlArea = chkAreaOf(A[1][1]) || "세특"; xlSubj = String(A[0][1]||"").trim();
+    }
     const tabName = chkSubjLabel(sn) && !/^(sheet|시트)\d*$/i.test(sn) ? sn : "";
     for (const row of A.slice(hi+1)){
       const name = col.name!=null ? row[col.name] : "", sid = col.sid!=null ? row[col.sid] : "";
@@ -4963,8 +4980,8 @@ async function chkReadSheet(buf, ext, defGrade){
       const g = gradeOf(col.grade!=null ? row[col.grade] : "", sid);
       if (col.text != null){
         const text = String(row[col.text]||"").trim(); if (!text) continue;
-        const area = col.area!=null ? (chkAreaOf(row[col.area]) || (chkSubjLabel(row[col.area]) ? "세특" : "")) : (col.subject!=null ? "세특" : chkAreaOf(sn) || "세특");
-        const subject = area==="세특" ? (col.subject!=null ? String(row[col.subject]||"").trim() : (col.area!=null && !chkAreaOf(row[col.area]) ? String(row[col.area]).trim() : tabName)) : "";
+        const area = xlArea ? xlArea : col.area!=null ? (chkAreaOf(row[col.area]) || (chkSubjLabel(row[col.area]) ? "세특" : "")) : (col.subject!=null ? "세특" : chkAreaOf(sn) || "세특");
+        const subject = xlArea ? (xlArea==="세특" ? (xlSubj || tabName) : "") : area==="세특" ? (col.subject!=null ? String(row[col.subject]||"").trim() : (col.area!=null && !chkAreaOf(row[col.area]) ? String(row[col.area]).trim() : tabName)) : "";
         docOf(sid, name).entries.push({grade:g, area: area || "세특", subject, text});
       } else {
         head.forEach((h, j) => {
@@ -5049,6 +5066,7 @@ const CK_ICON = {
   check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   x:'<path d="M6 6l12 12M18 6 6 18"/>',
   copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  sheet: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/>',
   print:'<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
   hwp:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13l1.5 5 1.5-4 1.5 4 1.5-5"/>',
   send:'<path d="M4 12l16-8-6 16-2-7z"/>',
@@ -5514,8 +5532,46 @@ async function chkAIAll(){
   chkSwitch(start, false);
 })();
 
+// ---------- 공용: 생기부·소감문 입력 창 펴기/접기(2026-12-14 사용자 "생기부나 학생 소감문 내용을 입력하고 수정하는 모든 창은 펴기, 접기 기능을 추가해") ----------
+// 두 탭의 모든 글 상자(textarea)에 [접기 ▴ / 펴기 ▾]. 펼침 = 글 길이만큼 늘어나 상자 안에 갇히지 않음(원래 줄 수가 최소), 접힘 = 3줄.
+// 생성기 학생 카드는 col-label 줄 오른쪽에, 그 밖(창·점검기)은 상자 바로 위 오른쪽에 단추를 둠. 상태는 이 창을 닫을 때까지(sessionStorage) 상자마다 기억.
+// 빼는 것: 지침 글(#tabPrompt), 복사용 숨은 상자, data-nofold
+const FOLD_KEY = "saenggibu.fold.v1";
+let FOLD_ST = (() => { try{ return JSON.parse(sessionStorage.getItem(FOLD_KEY)||"{}") || {}; }catch(e){ return {}; } })();
+const FOLD_NATIVE = typeof CSS!=="undefined" && CSS.supports && CSS.supports("field-sizing","content");
+function foldKeyOf(ta){
+  const card = ta.closest("[data-id]"), kind = ta.classList.contains("result") ? "r" : ta.classList.contains("ck-ta") ? "ck" : (ta.id || (ta.placeholder||"").slice(0,12));
+  return (card ? card.getAttribute("data-id") : "") + "|" + kind;
+}
+function foldFit(ta){
+  if (FOLD_NATIVE || ta.classList.contains("fold-off")) { if (!FOLD_NATIVE) ta.style.height = ""; return; }
+  ta.style.height = "auto"; ta.style.height = (ta.scrollHeight + 2) + "px";
+}
+function foldSet(ta, btn, open, keep){
+  ta.classList.toggle("fold-off", !open); ta.classList.toggle("fold-on", open);
+  btn.textContent = open ? "접기 ▴" : "펴기 ▾"; btn.setAttribute("aria-expanded", String(open));
+  btn.title = open ? "이 글 상자를 3줄로 접어요" : "이 글 상자를 글 길이만큼 펴요";
+  if (keep !== false){ FOLD_ST[foldKeyOf(ta)] = open ? 1 : 0; try{ sessionStorage.setItem(FOLD_KEY, JSON.stringify(FOLD_ST)); }catch(e){} }
+  foldFit(ta);
+}
+function foldAdd(ta){
+  if (ta.dataset.fold || ta.id==="tabPrompt" || ta.hasAttribute("data-nofold") || ta.style.opacity==="0" || ta.style.position==="fixed") return;
+  ta.dataset.fold = "1";
+  ta.style.setProperty("--fold-rows", ta.getAttribute("rows") || "4");
+  const btn = el("button",{type:"button", class:"fold-tg", onclick:e => { e.preventDefault(); foldSet(ta, btn, ta.classList.contains("fold-off")); if (ta.classList.contains("fold-on")) ta.focus({preventScroll:true}); }});
+  const lab = ta.previousElementSibling;
+  if (lab && lab.classList.contains("col-label")) lab.append(btn);
+  else ta.before(el("div",{class:"fold-bar"}, btn));
+  const st = FOLD_ST[foldKeyOf(ta)];
+  foldSet(ta, btn, st !== 0, false);
+  if (!FOLD_NATIVE){ ta.addEventListener("input", () => foldFit(ta)); requestAnimationFrame(() => foldFit(ta)); }
+  ta.addEventListener("focus", () => { if (ta.classList.contains("fold-off")) foldSet(ta, btn, true); });   // 접힌 상자에 글을 쓰려고 누르면 저절로 펴짐
+}
+function foldScan(root){ (root.querySelectorAll ? root : document).querySelectorAll("textarea:not([data-fold])").forEach(foldAdd); if (root.tagName==="TEXTAREA") foldAdd(root); }
+new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType===1) foldScan(n); }).observe(document.documentElement, {childList:true, subtree:true});
+foldScan(document);
 // ===================== 자동 점검기 · 내보내기 =====================
-// ① 고친 글 복사(엑셀·나이스 붙여넣기용) ② 3차 대조·확인 점검표 ③ 과목별 수정 요청서 ④ 맞춤법 검사용 한글 파일(.hwpx) + 한글에서 고친 글 돌려 넣기
+// ⓪ 점검 결과 엑셀(.xlsx) ① 고친 글 복사(엑셀·나이스 붙여넣기용) ② 3차 대조·확인 점검표 ③ 과목별 수정 요청서 ④ 맞춤법 검사용 한글 파일(.hwpx) + 한글에서 고친 글 돌려 넣기
 
 function chkExportBox(){
   const ents = ckAllEntries().filter(x => ckIn(x.en));
@@ -5524,8 +5580,10 @@ function chkExportBox(){
   showModal(
     el("div",{class:"ck-ex-head"}, el("h2",{text:"내보내기"}), el("span",{class:"ck-muted", text:"고른 학년("+ckScope().map(g => g+"학년").join("·")+") · 학생 "+CK.docs.length+"명 · "+ents.length+"칸"})),
     el("div",{class:"ck-ex-grid"},
+      card("sheet", "점검 결과 엑셀", "요약·칸별 결과(원래 글·고친 글)·점검 항목 3장짜리 엑셀 파일이에요. 거르기가 켜져 있어 오류만, 과목만 골라 볼 수 있어요.",
+        ckBtn("ck-btn primary sm", "sheet", "엑셀로 받기 (.xlsx)", () => chkXlsx(ents))),
       card("copy", "고친 글 복사", "받은 고침을 넣은 글을 학생·영역·과목 순서로 복사해요. 엑셀에 붙여넣으면 칸이 나뉘어요.",
-        ckBtn("ck-btn primary sm", "copy", "표로 복사", e => copyText(chkTSV(ents), e.currentTarget.querySelector("span"), "고친 글 "+ents.length+"칸을 복사했어요. 엑셀에 붙여넣으세요."))),
+        ckBtn("ck-btn soft sm", "copy", "표로 복사", e => copyText(chkTSV(ents), e.currentTarget.querySelector("span"), "고친 글 "+ents.length+"칸을 복사했어요. 엑셀에 붙여넣으세요."))),
       card("print", "3차 대조·확인 점검표", "학생마다 칸별 분량·남은 문제·고친 곳과 확인란을 A4 가로로 뽑아요. 학기말 대조·확인 때 쓰세요.",
         ckBtn("ck-btn soft sm", "print", "출력하기", () => chkPrint("3차 대조·확인 점검표", chkCheckSheet(ents), true)),
         el("button",{type:"button", class:"ck-link", onclick:() => chkPrint("3차 대조·확인 점검표", chkCheckSheet(ents), true, true)}, "인쇄용 파일로 받기")),
@@ -5685,6 +5743,107 @@ function chkHwpBack(){
       chkToast((n ? n+"칸에서 한글이 고친 곳 "+h+"군데를 찾았어요. 칸을 열어 받을지 고르세요." : "한글에서 바뀐 곳이 없어요.") + (stale ? " 내보낸 뒤 점검기에서 고친 "+stale+"칸은 건너뛰었어요(한글 파일을 다시 받아 주세요)." : ""), stale ? "bad" : "good");
     }}, "바뀐 곳 찾기")));
   setTimeout(() => ta.focus(), 30);
+}
+
+// ---------- 점검 결과 엑셀(.xlsx) 받기(2026-12-14 사용자 "점검을 마치면 결과도 엑셀로 받을 수 있게 해") ----------
+// 시트 ① 요약(학생마다 한 줄) ② 칸별 결과(원래 글·고친 글·바이트) ③ 점검 항목(찾은 것마다 한 줄, 거르기 켜 둠)
+// 모든 칸은 글자(inlineStr)라 수식으로 읽히지 않음. 개인정보는 한 번 더 chkMaskPII
+const CK_XF = {h:1, t:2, c:3, n:4, err:5, chk:6, ok:7, w:8, title:9, info:10};
+function chkXlsxSheet(name, cols, rows, o){
+  o = o || {};
+  const col = i => { let s = ""; i++; while (i){ const m = (i-1)%26; s = String.fromCharCode(65+m)+s; i = Math.floor((i-1)/26); } return s; };
+  const top = o.title ? 2 : 0;   // 제목 줄 + 빈 줄
+  const cell = (r, c, v, k) => {
+    const a = '<c r="'+col(c)+r+'" s="'+(CK_XF[k]||CK_XF.t)+'"';
+    if (v===null || v===undefined || v==="") return a+'/>';
+    if (typeof v==="number") return a+'><v>'+v+'</v></c>';
+    return a+' t="inlineStr"><is><t xml:space="preserve">'+xmlEsc(chkMaskPII(String(v))).replace(/\n/g,"&#10;")+'</t></is></c>';
+  };
+  let xml = "";
+  if (o.title) xml += '<row r="1" ht="24" customHeight="1">'+cell(1, 0, o.title, "title")+'</row>';
+  xml += '<row r="'+(top+1)+'" ht="22" customHeight="1">'+cols.map((c,i) => cell(top+1, i, c[0], "h")).join("")+'</row>';
+  rows.forEach((r, k) => {
+    const rn = top+2+k, long = cols.reduce((m, c, i) => c[2]==="w" ? Math.max(m, Math.ceil(String(r.v[i]||"").length / (c[1]*0.55)) + String(r.v[i]||"").split("\n").length - 1) : m, 1);
+    xml += '<row r="'+rn+'"'+(long > 1 ? ' ht="'+Math.min(409, long*15+4)+'" customHeight="1"' : '')+'>'+r.v.map((v,i) => cell(rn, i, v, (r.k && r.k[i]) || cols[i][2] || "t")).join("")+'</row>';
+  });
+  const last = top+1+rows.length, ref = "A"+(top+1)+":"+col(cols.length-1)+Math.max(top+1, last);
+  return {name, hdr:top+1, xml:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+    +'<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:'+col(cols.length-1)+Math.max(1,last)+'"/>'
+    +'<sheetViews><sheetView workbookViewId="0"'+(o.first ? ' tabSelected="1"' : '')+'><pane ySplit="'+(top+1)+'" topLeftCell="A'+(top+2)+'" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+    +'<sheetFormatPr defaultRowHeight="16"/><cols>'+cols.map((c,i) => '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+c[1]+'" customWidth="1"/>').join("")+'</cols>'
+    +'<sheetData>'+xml+'</sheetData>'+(rows.length ? '<autoFilter ref="'+ref+'"/>' : '')
+    +'<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>'};
+}
+function chkXlsxBook(sheets){
+  const font = '<font><sz val="10"/><color rgb="FF23251F"/><name val="맑은 고딕"/><family val="3"/></font>';
+  const fills = ["none","gray125"].map(p => '<fill><patternFill patternType="'+p+'"/></fill>').join("") + ["FF2F5D46","FFF8E1DE","FFFBF0D2","FFE1EBE3","FFEFECE3"].map(c => '<fill><patternFill patternType="solid"><fgColor rgb="'+c+'"/></patternFill></fill>').join("");
+  // fillId: 2 초록 머리 · 3 오류 · 4 확인 · 5 통과 · 6 참고
+  const xf = (font, fill, h, wrap, fmt) => '<xf numFmtId="'+(fmt||0)+'" fontId="'+font+'" fillId="'+fill+'" borderId="'+(font===2?0:1)+'" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"'+(fmt?' applyNumberFormat="1"':'')+'><alignment horizontal="'+h+'" vertical="'+(wrap?'top':'center')+'"'+(wrap?' wrapText="1"':'')+'/></xf>';
+  const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    +'<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts>'
+    +'<fonts count="4">'+font+'<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="맑은 고딕"/><family val="3"/></font><font><b/><sz val="14"/><color rgb="FF2F5D46"/><name val="맑은 고딕"/><family val="3"/></font><font><b/><sz val="10"/><color rgb="FF23251F"/><name val="맑은 고딕"/><family val="3"/></font></fonts>'
+    +'<fills count="7">'+fills+'</fills>'
+    +'<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFDCD6C8"/></left><right style="thin"><color rgb="FFDCD6C8"/></right><top style="thin"><color rgb="FFDCD6C8"/></top><bottom style="thin"><color rgb="FFDCD6C8"/></bottom><diagonal/></border></borders>'
+    +'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    +'<cellXfs count="11"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+    +xf(1,2,"center",false)+xf(0,0,"left",false)+xf(0,0,"center",false)+xf(0,0,"right",false,164)
+    +xf(3,3,"center",false)+xf(3,4,"center",false)+xf(3,5,"center",false)+xf(0,0,"left",true)+xf(2,0,"left",false)+xf(0,6,"center",false)
+    +'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  const ct = sheets.map((s,i) => '<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join("");
+  return zipStore([
+    {name:"[Content_Types].xml", text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+ct+'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
+    {name:"_rels/.rels", text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {name:"xl/workbook.xml", text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets>'
+      +sheets.map((s,i) => '<sheet name="'+xmlEsc(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("")+'</sheets><definedNames>'
+      +sheets.map((s,i) => s.xml.includes("<autoFilter") ? '<definedName name="_xlnm._FilterDatabase" localSheetId="'+i+'" hidden="1">\''+s.name+'\'!'+s.xml.match(/<autoFilter ref="([^"]+)"/)[1].replace(/([A-Z]+)(\d+)/g,"$$$1$$$2")+'</definedName>' : '').join("")
+      +sheets.map((s,i) => '<definedName name="_xlnm.Print_Titles" localSheetId="'+i+'">\''+s.name+'\'!$'+s.hdr+':$'+s.hdr+'</definedName>').join("")+'</definedNames></workbook>'},   // 여러 쪽으로 인쇄해도 머리줄 반복
+    {name:"xl/_rels/workbook.xml.rels", text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((s,i) => '<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("")+'<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+    {name:"xl/styles.xml", text:styles},
+    ...sheets.map((s,i) => ({name:"xl/worksheets/sheet"+(i+1)+".xml", text:s.xml})),
+  ]);
+}
+function chkResultSheets(ents){
+  const list = ckSort(ents), LV = {err:"오류", chk:"확인", info:"참고"}, ST = {acc:"받음", skip:"그대로 둠", new:"남음"};
+  const when = new Date().toLocaleString("ko-KR"), scope = ckScope().map(g => g+"학년").join("·");
+  const title = "생기부 점검 결과 · "+when+" · "+scope+" · 2026 기재요령 기준(최종 판단은 기재 교사)";
+  // ① 요약
+  const by = new Map(); for (const x of list){ if (!by.has(x.d)) by.set(x.d, []); by.get(x.d).push(x.en); }
+  const sum = [...by].map(([d, ens]) => {
+    const c = ens.reduce((a, en) => { const k = ckCount(en); a.err += k.err; a.chk += k.chk; a.acc += k.acc; return a; }, {err:0, chk:0, acc:0});
+    const over = ens.filter(en => neisBytes(chkFinal(en)) > (CHK_MAX[en.area]||1500)).length, clean = ens.filter(en => { const k = ckCount(en); return !k.err && !k.chk; }).length;
+    const st = c.err ? "고칠 곳 있음" : c.chk ? "확인 필요" : "통과";
+    return {v:[ckLabelOf(d), ens.length, clean, c.err, c.chk, c.acc, over, st], k:[null,null,null,c.err?"err":null,c.chk?"chk":null,null,over?"err":null, c.err?"err":c.chk?"chk":"ok"]};
+  });
+  const s1 = chkXlsxSheet("요약", [["학생",22,"t"],["점검한 칸",10,"n"],["깨끗한 칸",10,"n"],["남은 오류",10,"n"],["남은 확인",10,"n"],["받은 고침",10,"n"],["바이트 넘은 칸",13,"n"],["상태",14,"c"]], sum, {title, first:true});
+  // ② 칸별 결과
+  const rows2 = list.map(({d, en}) => {
+    const fin = chkFinal(en), b = neisBytes(fin), max = CHK_MAX[en.area]||1500, c = ckCount(en), base = en.orig != null ? en.orig : en.text;
+    const st = c.err ? "오류 "+c.err : c.chk ? "확인 "+c.chk : "통과";
+    return {v:[ckLabelOf(d), en.grade ? en.grade+"학년" : "", CHK_LABEL[en.area], en.subject||"", b, max, c.err, c.chk, st, base, fin !== base ? fin : "(같음)", ""],
+            k:[null,"c",null,null,b>max?"err":null,null,c.err?"err":null,c.chk?"chk":null,c.err?"err":c.chk?"chk":"ok",null,null,"c"]};
+  });
+  const s2 = chkXlsxSheet("칸별 결과", [["학생",18,"t"],["학년",7,"c"],["영역",12,"t"],["과목",14,"t"],["바이트",9,"n"],["최대",8,"n"],["남은 오류",9,"n"],["남은 확인",9,"n"],["상태",10,"c"],["원래 글",60,"w"],["고친 글",60,"w"],["확인(교사)",10,"c"]], rows2, {title});
+  // ③ 점검 항목
+  const rows3 = [];
+  for (const {d, en} of list){
+    const RK = {err:0, chk:1, info:2};
+    for (const x of ckItems(en).slice().sort((a,b) => (RK[a.lv]-RK[b.lv]) || ((a.s<0?-1:a.s)-(b.s<0?-1:b.s)))){
+      rows3.push({v:[ckLabelOf(d), en.grade ? en.grade+"학년" : "", CHK_LABEL[en.area], en.subject||"", LV[x.lv]||x.lv, x.cat||"", x.label||"", x.s>=0 ? en.text.slice(x.s, x.e) : "", x.rep==null ? "" : (x.rep || "(지움)"), x.why||"", x.ref||"", x.src||"규칙", ST[x.state]||x.state],
+                  k:[null,"c",null,null,x.lv==="err"?"err":x.lv==="chk"?"chk":"info",null,null,"w","w","w","w","c",x.state==="acc"?"ok":x.state==="new"&&x.lv!=="info"?(x.lv==="err"?"err":"chk"):"c"]});
+    }
+  }
+  const s3 = chkXlsxSheet("점검 항목", [["학생",18,"t"],["학년",7,"c"],["영역",12,"t"],["과목",14,"t"],["등급",7,"c"],["분류",14,"t"],["내용",22,"t"],["해당 부분",28,"w"],["고친 안",24,"w"],["까닭",40,"w"],["근거",22,"w"],["찾은 곳",8,"c"],["처리",10,"c"]], rows3, {title});
+  return {sheets:[s1, s2, s3], n:list.length, m:rows3.length, stu:by.size};
+}
+async function chkXlsx(ents){
+  if (!ents.length){ chkToast("내보낼 칸이 없어요. 점검할 학년을 확인해 주세요.", "bad"); return; }
+  let data, R;
+  try{ R = chkResultSheets(ents); data = chkXlsxBook(R.sheets); }
+  catch(e){ chkToast("엑셀 파일을 만들지 못했어요. ‘표로 복사’를 써 주세요.", "bad"); return; }
+  const d = new Date(), fname = "생기부_점검결과_"+d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"_"+ckScope().join("·")+"학년.xlsx";
+  const r = await saveXlsx(fname, data);
+  if (r==="saved" || r==="downloaded") chkToast("점검 결과 엑셀을 "+(r==="saved" ? "저장했어요" : "받았어요")+" · 학생 "+R.stu+"명 · "+R.n+"칸 · 점검 항목 "+R.m+"개(요약·칸별 결과·점검 항목 3장).", "good");
+  else if (r==="failed" || r==="blocked") chkToast("이 화면에서는 파일 저장이 안 돼요. ‘표로 복사’를 써 주세요.", "bad");
 }
 // ▲점검기 JS▲
 </script>
