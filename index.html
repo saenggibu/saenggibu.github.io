@@ -583,6 +583,29 @@ html[data-sec="guide"] .sec-body>[data-sec]:not([data-sec="guide"]){display:none
 .ck-more-b{display:flex;gap:8px;flex-wrap:wrap}
 html.ck-drag[data-app="chk"] body::after{content:"여기에 놓으면 점검 목록에 넣어요";position:fixed;inset:14px;z-index:90;display:grid;place-items:center;border:3px dashed var(--accent);border-radius:16px;background:color-mix(in srgb,var(--accent-soft) 88%,transparent);color:var(--accent);font-size:1.5rem;font-weight:700;pointer-events:none}
 @media (max-width:600px){.ck-more-b{width:100%}.ck-more-b .ck-btn{flex:1 1 auto;justify-content:center}}
+
+/* 사용 안내: 머리말 · 주요 규정 보기 */
+.guide-lead{margin:4px 0 14px;color:var(--ink,#23251f);line-height:1.65;word-break:keep-all}
+.guide-h{font-size:1.02rem;margin:18px 0 10px;color:var(--accent)}
+.rule-ref{margin-top:6px}
+.rule-sec{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);margin:0 0 8px}
+.rule-sec>summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:48px;padding:8px 14px;cursor:pointer;list-style:none}
+.rule-sec>summary::-webkit-details-marker{display:none}
+.rule-sec>summary::before{content:"▸";color:var(--accent);font-weight:700;transition:transform .15s}
+.rule-sec[open]>summary::before{transform:rotate(90deg)}
+.rule-sec>summary small{color:var(--muted);font-weight:500}
+.rule-tw{overflow-x:auto;padding:0 10px 10px}
+.rule-t{width:100%;border-collapse:collapse;font-size:.88rem;line-height:1.55}
+.rule-t th,.rule-t td{text-align:left;vertical-align:top;padding:8px;border-top:1px solid var(--line);word-break:keep-all}
+.rule-t thead th{border-top:0;color:var(--muted);font-weight:600;font-size:.8rem}
+.rule-t tbody th{width:9.5em;font-weight:700}
+.rule-t .rr{width:11em;color:var(--muted);font-size:.82rem}
+.rule-t .rl{width:4.2em}
+.rule-lv{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:700;background:var(--line);white-space:nowrap}
+.rule-lv.lv-err{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.rule-lv.lv-chk{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.rule-src{margin:6px 2px 0}
+@media (max-width:600px){.rule-t thead{display:none}.rule-t tr{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;padding:8px 0;border-top:1px solid var(--line)}.rule-t th,.rule-t td{border:0;padding:2px 4px;width:auto!important}.rule-t td:not(.rl){grid-column:1/-1}.rule-t tbody th{grid-column:auto}}
 /* ▲점검기 CSS▲ */
 </style>
 </head>
@@ -614,10 +637,20 @@ html.ck-drag[data-app="chk"] body::after{content:"여기에 놓으면 점검 목
 
   <details class="card" id="noticeBox" data-app-only="gen">
     <summary>사용 전 꼭 읽어 주세요</summary>
+    <p class="guide-lead"><b>자동 생성기</b>는 학생 소감문으로 특기사항 <b>초안</b>을 만들어요. 만들 때 조심할 점과, 쓸 때 지켜야 할 주요 규정을 모았어요.</p>
+    <h3 class="guide-h">만들 때 조심할 점</h3>
     <div class="notice-grid">
       <div class="notice bad">
         <b>AI 초안은 꼭 고쳐서 넣으세요</b>
-        교사가 관찰한 사실인지 확인하고, 소감문에 없는 내용은 지우세요. 학교·교육청의 생성형 AI 지침을 먼저 확인하세요.
+        AI가 만든 글을 그대로 입력하면 안 돼요(2026 기재요령 p.19). 교사가 관찰한 사실인지 확인하고 고쳐서 넣으세요. 학교·교육청의 생성형 AI 지침도 먼저 확인하세요.
+      </div>
+      <div class="notice warn">
+        <b>소감문에 없는 내용</b>
+        AI는 분량을 채우려고 소감문에 없는 활동·숫자·계획을 덧붙일 수 있어요. 노란·빨간 ‘확인할 것’이 붙은 문장은 실제로 있었던 일인지 꼭 보세요.
+      </div>
+      <div class="notice">
+        <b>소감문 속 쓰면 안 되는 내용</b>
+        학생이 대회·수상·학원·대학 이름 등을 적었으면 AI가 옮겨 쓸 수 있어요. 자동 점검이 ‘기재 금지’로 알려 주니 지우고 넣으세요. 다 쓴 뒤 <b style="display:inline">자동 점검기</b> 탭에서 반 전체를 한 번 더 점검할 수 있어요.
       </div>
       <div class="notice">
         <b>개인정보</b>
@@ -628,21 +661,28 @@ html.ck-drag[data-app="chk"] body::after{content:"여기에 놓으면 점검 목
         <span id="limitText">한도에 걸리면 잠시 기다렸다 다시 하고, 멈추면 다시 눌러 남은 학생만 이어서 만들어요.</span>
       </div>
       <div class="notice">
-        <b>항목별 최대 분량 (2026 기재요령)</b>
+        <b>저장 위치</b>
+        소감문과 결과는 이 컴퓨터의 이 브라우저에만 남아요. 여러 사람이 쓰는 PC면 다 쓴 뒤 ‘엑셀용 전체 복사’로 보관하고 탭을 지우세요.
+      </div>
+      <div class="notice">
+        <b>항목별 최대 분량 (2026 기재요령 p.208)</b>
         <table class="limits">
           <tr><th>항목</th><th style="text-align:right">글자</th><th style="text-align:right">바이트</th></tr>
           <tr><td>교과세특(과목별) · 자율·자치 · 동아리 · 진로</td><td class="num">500자</td><td class="num">1,500</td></tr>
           <tr><td>공통과목(1·2 합산, 2022 개정 1~2학년)</td><td class="num">500자</td><td class="num">1,500</td></tr>
           <tr><td>행동특성 및 종합의견</td><td class="num">300자</td><td class="num">900</td></tr>
         </table>
-        <span class="hint">한글 1자 3바이트, 영문·숫자·빈칸·줄바꿈 1바이트(2026 기재요령). 창체·행특은 학년 전체 기준.</span>
+        <span class="hint">한글 1자 3바이트, 영문·숫자·빈칸·줄바꿈 1바이트. 창체·행특은 학년 전체 기준.</span>
       </div>
     </div>
+    <div class="rule-ref" id="genRules"></div>
   </details>
 
   <!-- ▼점검기 안내▼ -->
   <details class="card" id="ckNotice" data-app-only="chk">
     <summary>사용 전 꼭 읽어 주세요</summary>
+    <p class="guide-lead"><b>자동 점검기</b>는 다 쓴 생기부를 넣으면 2026 기재요령에 어긋날 수 있는 곳을 찾아요. 점검할 때 조심할 점과, 점검기가 보는 규칙 전체를 모았어요.</p>
+    <h3 class="guide-h">점검할 때 조심할 점</h3>
     <div class="notice-grid">
       <div class="notice bad">
         <b>점검 결과는 고칠 후보예요</b>
@@ -653,20 +693,33 @@ html.ck-drag[data-app="chk"] body::after{content:"여기에 놓으면 점검 목
         주민등록번호·주소·전화·메일은 읽자마자 같은 길이의 *로 가리고, 가린 글로만 점검하고 저장해요. 점검은 이 컴퓨터 안에서 규칙으로 해요. <b style="display:inline">AI가 연결되어 있어도 AI 2차 점검은 저절로 하지 않고</b>, 결과 화면의 ‘AI 2차 점검’을 누를 때만 해요. 그때도 이름·학교까지 ○로 가린 글만 가요. 학생 이름은 결과에 보여요.
       </div>
       <div class="notice warn">
-        <b>오류 · 확인 · 참고</b>
-        <b style="display:inline;color:var(--bad)">오류</b>는 기재요령 근거가 있어 고칠 가능성이 높은 것, <b style="display:inline;color:var(--warn)">확인</b>은 문맥에 따라 선생님 판단이 필요한 것, <b style="display:inline">참고</b>는 근거가 약해 알려만 드리는 것이에요. 카드마다 근거 쪽수가 붙어요.
+        <b>학생이 바르게 나뉘었는지 먼저</b>
+        반 전체를 한 PDF로 뽑은 파일은 쪽 머리의 반·번호·성명으로 학생을 나눠요. 결과 표의 학생 수·이름이 맞는지 먼저 보세요. 스캔본·사진 PDF는 글자를 읽지 못해요.
       </div>
       <div class="notice">
-        <b>항목별 최대 분량 (2026 기재요령)</b>
+        <b>점검하지 않는 것</b>
+        출결·수상·자격증·봉사 시간 같은 표 칸, 실제로 한 활동인지(사실 여부), 교과 내용이 맞는지는 점검하지 않아요. 이건 선생님이 확인해요.
+      </div>
+      <div class="notice warn">
+        <b>오류 · 확인 · 참고</b>
+        <b style="display:inline;color:var(--bad)">오류</b>는 기재요령 근거가 있어 고칠 가능성이 높은 것, <b style="display:inline;color:var(--warn)">확인</b>은 문맥에 따라 선생님 판단이 필요한 것, <b style="display:inline">참고</b>는 근거가 약해 알려만 드리는 것이에요. 아래 ‘점검 규칙 전체 보기’에 근거 쪽수가 있어요.
+      </div>
+      <div class="notice">
+        <b>받은 고침도 나이스에는 직접</b>
+        ‘받기’를 눌러도 나이스는 바뀌지 않아요. 고친 글을 복사해 나이스에 넣으세요. 출력물은 다 쓰면 파쇄하고, 점검 자료는 이 브라우저에만 남으니 끝나면 ‘점검 자료 모두 지우기’를 누르세요.
+      </div>
+      <div class="notice">
+        <b>항목별 최대 분량 (2026 기재요령 p.208)</b>
         <table class="limits">
           <tr><th>항목</th><th style="text-align:right">글자</th><th style="text-align:right">바이트</th></tr>
           <tr><td>교과세특(과목별) · 자율·자치 · 동아리 · 진로</td><td class="num">500자</td><td class="num">1,500</td></tr>
           <tr><td>공통과목(1·2 합산, 2022 개정 1~2학년)</td><td class="num">500자</td><td class="num">1,500</td></tr>
           <tr><td>행동특성 및 종합의견</td><td class="num">300자</td><td class="num">900</td></tr>
         </table>
-        <span class="hint">한글 1자 3바이트, 영문·숫자·빈칸·줄바꿈 1바이트(2026 기재요령). 창체·행특은 학년 전체 기준.</span>
+        <span class="hint">한글 1자 3바이트, 영문·숫자·빈칸·줄바꿈 1바이트. 창체·행특은 학년 전체 기준.</span>
       </div>
     </div>
+    <div class="rule-ref" id="ckRules"></div>
   </details>
   <!-- ▲점검기 안내▲ -->
   <section class="card" id="geminiBox" hidden>
@@ -870,6 +923,7 @@ function neisBytes(t){
 const charCount = t => [...String(t||"").replace(/\n/g,"")].length;
 // 바이트 상한에 맞춰 자르되 문장 중간이 아니라 마지막 문장 끝(마침표)에서 끊는다
 function trimToMaxBytes(text, max){
+  text = String(text||"").replace(/\r\n/g,"\n");   // 셈(neisBytes)과 같게 줄바꿈을 맞춘 뒤 자름
   if (neisBytes(text)<=max) return text;
   let b=0, out="";
   for (const ch of text){ const cb=charBytes(ch); if (b+cb>max) break; b+=cb; out+=ch; }
@@ -3926,7 +3980,7 @@ function zipStore(files){ // [{name, text 또는 data(Uint8Array)}] -> Uint8Arra
   for (const x of all){ out.set(x,o); o+=x.length; }
   return out;
 }
-const xmlEsc = v => String(v??"").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const xmlEsc = v => String(v??"").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 function colName(i){ let n=""; i++; while(i){ const m=(i-1)%26; n=String.fromCharCode(65+m)+n; i=Math.floor((i-1)/26); } return n; }
 function estLines(text, width){
   let lines=0;
@@ -4509,7 +4563,7 @@ const CHK_LV = {err:"오류", chk:"확인", info:"참고"};
 // 점검표(3차 대조·확인) 칸
 const CHK_CATS = ["기재 금지","개인정보·학교명","분량","문장 형식","맞춤법","같은 글","AI 점검"];
 // 2022 개정 1·2학년 공통과목: 1·2를 합쳐 500자(1,500B) — 기재요령 p.208
-const CHK_COMMON = /^(공통국어|공통수학|공통영어|통합사회|통합과학|과학탐구실험)\s*[12Ⅰ Ⅱ]?$/;
+const CHK_COMMON = /^(공통국어|공통수학|공통영어|한국사|통합사회|통합과학|과학탐구실험)\s*[12Ⅰ Ⅱ]?$/;
 // 소논문(연구보고서)을 실적 없이 쓸 수 있는 6과목 — 기재요령 p.118·124
 const CHK_SIX = /수학과제\s*탐구|사회문제\s*탐구|융합과학\s*탐구|과학과제\s*연구|사회과제\s*연구|윤리문제\s*탐구/;
 
@@ -4555,6 +4609,8 @@ function chkMaskPII(t){
   return x
     .replace(/(?<!\d)\d{2}[01]\d[0-3]\d\s?-?\s?[1-8][\d*]{6}(?!\d)/g, chkStar)
     .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, chkStar)
+    .replace(/[\w.+-]+\s*(?:@|\(\s*at\s*\)|\[\s*at\s*\]|\s골뱅이\s)\s*[\w-]+(?:\s*(?:\.|\(\s*dot\s*\)|\[\s*dot\s*\]|\s점\s)\s*[A-Za-z]{2,}[\w-]*)+/gi, chkStar)   // 빈칸 낀 메일 'abc @ naver . com', 'abc(at)naver(dot)com'
+    .replace(/(?<![\w-])\d{1,5}(?:-\d{1,4})?,?\s+(?:[A-Z][a-z]+[\s-])*(?:[A-Z][a-z]+-?(?:ro|gil|daero)|[A-Z][a-z]+\s+(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Lane|Ln|Way|Court|Ct|Place|Pl)\b)\.?(?:,?\s*(?:\d+(?:beon)?-?gil|(?:Apt|Suite|Unit|#)\.?\s*\w+|[A-Z][a-z]+-(?:gu|si|gun|dong|eup|myeon|do)|[A-Z][a-z]+(?:\s[A-Z][a-z]+)?|\d{5}))*/g, chkStar)   // 영문 주소(123 Main St · 12 Sejong-daero, Jung-gu, Seoul)
     .replace(/(?<![\d.])(?:\+\s?82[-\s.)]*\(?0?\)?\s?|\(?0\d{1,2}\)?[-\s.)]{0,2})\d{3,4}[-\s.]{0,2}\d{4}(?!\d)/g, m => /^\+|^\(?0/.test(m.trim()) ? chkStar(m) : m)
     .replace(/\+\s?82[-\s.)]*\(?0?\)?\s?\d{1,2}[-\s.)]{0,2}\d{3,4}[-\s.]{0,2}\d{4}(?!\d)/g, chkStar)   // +82 휴대폰·유선
     .replace(/(?<![\w:])[0-9A-Fa-f:]{2,39}(?:%\w+)?(?![\w:])/g, m => /[0-9A-Fa-f]/.test(m) && (m.includes("::") || m.split(":").length === 8) ? chkStar(m) : m)   // IPv6(축약형 포함, 시각 10:30:00 은 안 걸림)
@@ -4756,7 +4812,7 @@ function chkDupAll(docs, grades){
 // 공통과목 1·2 합산(같은 학년 공통국어1 + 공통국어2 ≤ 1,500B)
 function chkCommonSum(doc){
   const out = new Map(), by = new Map();
-  for (const en of doc.entries){ if (en.area!=="세특") continue; const m = chkNz(en.subject).match(/^(공통국어|공통수학|공통영어|통합사회|통합과학|과학탐구실험)[12ⅠⅡ]$/); if (!m) continue; const k = en.grade+"|"+m[1]; if (!by.has(k)) by.set(k, []); by.get(k).push(en); }
+  for (const en of doc.entries){ if (en.area!=="세특") continue; const m = chkNz(en.subject).match(/^(공통국어|공통수학|공통영어|한국사|통합사회|통합과학|과학탐구실험)[12ⅠⅡ]$/); if (!m) continue; const k = en.grade+"|"+m[1]; if (!by.has(k)) by.set(k, []); by.get(k).push(en); }
   for (const [k, list] of by){ if (list.length < 2) continue; const sum = list.reduce((a,en)=>a+neisBytes(chkFinal(en)),0); if (sum > 1500) for (const en of list) out.set(en.id, {kind:"common", cat:"분량", lv:"err", s:-1, e:-1, rep:null, label:"공통과목 1·2 합산 "+sum.toLocaleString()+" / 1,500B", why:k.split("|")[1]+" 1·2를 합쳐 500자(1,500바이트) 안에 써야 해요(2022 개정 1·2학년).", ref:"기재요령 p.208", src:"규칙"}); }
   return out;
 }
@@ -5111,10 +5167,12 @@ function chkLoad(){
   return {docs:[], grades:null, seq:1};
 }
 let ckSaveT = null;
-function chkSave(){ CK_CROSS = null; clearTimeout(ckSaveT); ckSaveT = setTimeout(() => { try{ localStorage.setItem(CHK_KEY, JSON.stringify(CK, (k, v) => k.startsWith("_") ? undefined : typeof v==="string" ? chkMaskPII(v) : v)); }catch(e){ chkToast("이 브라우저에 저장하지 못했어요(저장 공간 부족). 다 쓰면 내보내기로 받아 두세요.", "bad"); } }, 250); }
+function chkSave(keepCross){ if (!keepCross) CK_CROSS = null; CK_SC = null; clearTimeout(ckSaveT); ckSaveT = setTimeout(() => { try{ localStorage.setItem(CHK_KEY, JSON.stringify(CK, (k, v) => k.startsWith("_") ? undefined : typeof v==="string" ? chkMaskPII(v) : v)); }catch(e){ chkToast("이 브라우저에 저장하지 못했어요(저장 공간 부족). 다 쓰면 내보내기로 받아 두세요.", "bad"); } }, 250); }
 const ckAllEntries = () => CK.docs.flatMap(d => d.entries.map(en => ({d, en})));
 const ckGradesAll = () => [...new Set(ckAllEntries().map(x => x.en.grade).filter(Boolean))].sort();
-function ckScope(){ const all = ckGradesAll(); if (!CK.grades || !CK.grades.some(g => all.includes(g))) return all.length ? [Math.max(...all)] : []; return CK.grades.filter(g => all.includes(g)); }
+let CK_SC = null;   // 그리기 한 번에 한 번만 셈(300명 반)
+function ckScope(){ if (CK_SC) return CK_SC; return CK_SC = ckScope0(); }
+function ckScope0(){ const all = ckGradesAll(); if (!CK.grades || !CK.grades.some(g => all.includes(g))) return all.length ? [Math.max(...all)] : []; return CK.grades.filter(g => all.includes(g)); }
 const ckIn = en => !en.grade || ckScope().includes(en.grade);
 const ckDocOf = en => CK.docs.find(d => d.entries.includes(en));
 const ckCtx = (en, d) => ({area:en.area, subject:en.subject||"", grade:en.grade, max:CHK_MAX[en.area], names:((d||ckDocOf(en))||{}).names||[]});
@@ -5185,6 +5243,7 @@ const ckBtn = (cls, icon, label, onclick, extra) => el("button", Object.assign({
 
 // ---------- 그리기 ----------
 function chkRender(){
+  CK_SC = null;
   const root = $("#chkApp"); if (!root) return;
   const has = CK.docs.length > 0;
   root.replaceChildren(has ? ckWork() : ckHero());
@@ -5216,6 +5275,7 @@ function ckHero(){
             el("li",{text:"나이스에서 ‘학교생활기록부(Ⅱ)’를 PDF로 저장한 파일을 읽어요. 스캔본·사진은 글자를 읽지 못해요."}),
             el("li",{text:"엑셀은 학번·이름과 영역·과목·내용 열이 있으면 돼요. 생성기 엑셀판(.xlsm)·나이스 형식 엑셀도 그대로 넣을 수 있어요."}),
             el("li",{text:"점검은 키 없이 이 컴퓨터 안에서 규칙으로 해요. AI 2차 점검은 ‘AI 연결’이 되어 있어도 저절로 하지 않고, 결과 화면에서 누를 때만 해요(선택)."}),
+            el("li",{text:"특기사항·종합의견 글을 점검해요. 출결·수상·자격증·봉사 시간 같은 표 칸은 점검하지 않아요."}),
             el("li",{text:"맞춤법은 자주 틀리는 표기만 바로 잡아요. 꼼꼼한 검사는 한글 파일로 받아 한글의 맞춤법 검사(F8)를 쓰세요."}),
             el("li",{text:"점검이 끝나면 결과 엑셀, 고친 글 복사, 3차 대조·확인 점검표, 과목별 수정 요청서를 받을 수 있어요."})))))) ;
 }
@@ -5243,7 +5303,7 @@ function ckWork(){
   const bar = el("div",{class:"ck-bar"},
     el("div",{class:"ck-scope"},
       el("span",{class:"ck-scope-t", text:"점검할 학년"}),
-      ...all.map(g => el("button",{type:"button", class:"ck-chip"+(scope.includes(g)?" on":""), "aria-pressed":scope.includes(g)?"true":"false", onclick:() => { const s = new Set(ckScope()); s.has(g) ? s.delete(g) : s.add(g); if (!s.size) return chkToast("한 학년은 골라야 해요."); CK.grades = [...s].sort(); chkSave(); chkRender(); }}, g+"학년", g===cur ? el("small",{text:" 올해"}) : el("small",{text:" 지난 학년"}))),
+      ...all.map(g => el("button",{type:"button", class:"ck-chip"+(scope.includes(g)?" on":""), "aria-pressed":scope.includes(g)?"true":"false", onclick:() => { const s = new Set(ckScope()); s.has(g) ? s.delete(g) : s.add(g); if (!s.size) return chkToast("한 학년은 골라야 해요."); CK.grades = [...s].sort(); CK.gradesUser = true; chkSave(); chkRender(); }}, g+"학년", g===cur ? el("small",{text:" 올해"}) : el("small",{text:" 지난 학년"}))),
       all.length > 1 ? el("span",{class:"ck-scope-h", text:"지난 학년 기록은 필요할 때만 켜세요"}) : null),
     el("div",{class:"ck-bar-act"},
       ckBtn("ck-btn line", "upload", "학생 더 넣기", () => chkPick(), {title:"생기부 PDF·엑셀·글 파일을 더 넣어 함께 점검해요. 화면 어디에 끌어다 놓아도 돼요."}),
@@ -5282,7 +5342,7 @@ function ckTable(){
       const st = c.err ? "bad" : c.chk ? "warn" : "good";
       const sub = a==="세특" ? list.length+"과목" : (scope.length > 1 ? list.map(en => en.grade+"학년").join("·") : "");
       return el("td",{class:"ck-td", "data-label":CHK_LABEL[a]},
-        el("button",{type:"button", class:"ck-cell "+st, onclick:() => chkOpen(d.id, list[0].id), title:CHK_LABEL[a]+" 교정지 열기"},
+        el("button",{type:"button", class:"ck-cell "+st, "data-doc":d.id, onclick:() => chkOpen(d.id, list[0].id), title:CHK_LABEL[a]+" 교정지 열기"},
           el("span",{class:"ck-cell-st"}, st==="good" ? ckIcon("check", 16) : null, el("span",{text: st==="good" ? "통과" : (c.err ? "오류 "+c.err : "확인 "+c.chk)})),
           (st!=="good" && c.err && c.chk) ? el("span",{class:"ck-cell-2", text:"확인 "+c.chk}) : null,
           sub ? el("span",{class:"ck-cell-sub", text:sub}) : null));
@@ -5303,7 +5363,17 @@ function chkOpen(docId, entryId){
   CK_OPEN = {d:d.id, e:en.id, view:"mark"};
   ckSheet();
 }
-function ckCloseSheet(){ CK_OPEN = null; const o = $("#ckSheet"); if (o) o.remove(); document.documentElement.classList.remove("ck-lock"); chkRender(); }
+let CK_RET = null;
+function ckCloseSheet(){ const was = CK_OPEN && CK_OPEN.d; CK_OPEN = null; const o = $("#ckSheet"); if (o) o.remove(); document.documentElement.classList.remove("ck-lock"); chkRender(); const r = CK_RET; CK_RET = null; if (r && r.isConnected) r.focus({preventScroll:true}); else (document.querySelector('.ck-cell[data-doc="'+was+'"]') || document.querySelector(".ck-table .ck-cell"))?.focus({preventScroll:true}); }
+document.addEventListener("keydown", e => {
+  const o = $("#ckSheet"); if (!o || !CK_OPEN || !$("#modalBg").hidden) return;
+  if (e.key==="Escape"){ e.preventDefault(); ckCloseSheet(); return; }
+  if (e.key==="Tab"){ const f = [...o.querySelectorAll('button:not([disabled]),[href],input,textarea,select,summary,[tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent!==null); if (!f.length) return;
+    const a = f[0], z = f[f.length-1];
+    if (!o.contains(document.activeElement)){ e.preventDefault(); a.focus(); }
+    else if (e.shiftKey && document.activeElement===a){ e.preventDefault(); z.focus(); }
+    else if (!e.shiftKey && document.activeElement===z){ e.preventDefault(); a.focus(); } }
+});
 function ckSheet(){
   const d = CK.docs.find(x => x.id===CK_OPEN.d); if (!d){ ckCloseSheet(); return; }
   const list = d.entries.filter(ckIn).sort((a,b) => (a.grade-b.grade) || (CHK_AREAS.indexOf(a.area)-CHK_AREAS.indexOf(b.area)));
@@ -5312,7 +5382,7 @@ function ckSheet(){
   const di = CK.docs.indexOf(d);
   const go = k => { const nd = CK.docs[di+k]; if (nd){ const l = nd.entries.filter(ckIn); const same = l.find(x => x.area===en.area && x.subject===en.subject) || l.find(x => x.area===en.area) || l[0]; CK_OPEN = {d:nd.id, e:same && same.id, view:CK_OPEN.view}; ckSheet(); } };
   let o = $("#ckSheet");
-  if (!o){ o = el("div",{id:"ckSheet", class:"ck-sheet", role:"dialog", "aria-modal":"true", "aria-label":"교정지"}); document.body.append(o); document.documentElement.classList.add("ck-lock"); }
+  if (!o){ if (!CK_RET) CK_RET = document.activeElement; o = el("div",{id:"ckSheet", class:"ck-sheet", role:"dialog", "aria-modal":"true", "aria-label":"교정지"}); document.body.append(o); document.documentElement.classList.add("ck-lock"); }
   const top = el("header",{class:"ck-sh-top"},
     el("button",{type:"button", class:"ck-ib", title:"앞 학생", "aria-label":"앞 학생", disabled:di<=0, onclick:() => go(-1)}, ckIcon("left")),
     el("div",{class:"ck-sh-who"}, el("b",{text:ckLabelOf(d)}), el("span",{text:(di+1)+" / "+CK.docs.length+"명 · "+list.length+"칸"})),
@@ -5326,7 +5396,6 @@ function ckSheet(){
       (c.err||c.chk) ? el("em",{text:String(c.err + c.chk)}) : null);
   }));
   o.replaceChildren(top, el("div",{class:"ck-sh-body"}, rail, ckEntryView(d, en)));
-  o.onkeydown = e => { if (e.key==="Escape" && $("#modalBg").hidden) ckCloseSheet(); };
   if (!o.contains(document.activeElement)) o.querySelector(".ck-rail-i.on")?.focus({preventScroll:true});
 }
 function ckEntryView(d, en){
@@ -5436,7 +5505,7 @@ async function chkAddFiles(files){
   if (ckReading) return chkToast("앞 파일을 읽는 중이에요. 잠시 뒤 다시 넣어 주세요.");
   ckReading = true;
   const msg = t => { const m = $("#ckReadMsg"); if (m) m.textContent = t; chkToast(t); };
-  const added = [], fails = []; let masked = 0;
+  const added = [], fails = [], notes = []; let masked = 0;
   try{
     for (const f of files){
       const ext = EXT_OF(f);
@@ -5447,8 +5516,11 @@ async function chkAddFiles(files){
           checkLocked(buf, "pdf");
           const {rows, chars} = await chkPdfRows(buf);
           if (chars < 60) throw new Error("글자가 없는 PDF(스캔본·사진)예요. 나이스에서 PDF로 다시 저장해 주세요.");
-          for (const part of ckSplitStudents(rows)){ const r = chkParseNeis(part.rows); if (!r.entries.length) continue; added.push(ckMakeDoc(r, part.head, "PDF")); }
-          if (!added.length) throw new Error("생기부 칸(교과세특·창체·행특)을 찾지 못했어요. 나이스 ‘학교생활기록부(Ⅱ)’ 출력본인지 확인해 주세요.");
+          const parts = ckSplitStudents(rows); let got = 0, empty = 0, loose = 0;
+          for (const part of parts){ loose += part.loose||0; const r = chkParseNeis(part.rows); if (!r.entries.length){ empty++; continue; } added.push(ckMakeDoc(r, part.head, "PDF")); got++; }
+          if (got && (empty || loose)) notes.push(chkMaskPII(f.name)+": 학생 "+got+"명으로 나눠 읽었어요"+(loose ? " · 학생 머리글을 못 찾은 쪽 "+loose+"쪽은 앞 학생에 붙였어요(학생이 맞는지 확인)" : "")+(empty ? " · 칸을 못 찾은 학생 "+empty+"명은 뺐어요" : ""));
+          else if (got > 1) notes.push(chkMaskPII(f.name)+": 학생 "+got+"명으로 나눠 읽었어요");
+          if (!got) throw new Error("생기부 칸(교과세특·창체·행특)을 찾지 못했어요. 나이스 ‘학교생활기록부(Ⅱ)’ 출력본인지 확인해 주세요.");
         } else if (/^(xlsx|xls|xlsm|csv|ods)$/.test(ext)){
           const docs = await chkReadSheet(buf, ext, ckDefGrade());
           if (!docs.length) throw new Error("학번·이름 열과 내용(또는 영역 이름) 열을 찾지 못했어요.");
@@ -5461,10 +5533,10 @@ async function chkAddFiles(files){
     }
   } finally { ckReading = false; }
   for (const d of added){ masked += d._masked||0; CK.docs.push(d); }
-  if (added.length && !CK.grades){ const g = ckGradesAll(); CK.grades = g.length ? [Math.max(...g)] : null; }
+  if (added.length && !CK.gradesUser){ CK_SC = null; const g = ckGradesAll(); CK.grades = g.length ? [Math.max(...g)] : null; }
   chkSave(); chkRender();
   const n = added.reduce((a, d) => a + d.entries.length, 0);
-  if (added.length) chkToast("학생 "+added.length+"명 · "+n+"칸을 읽었어요"+(masked ? " · 개인정보 "+masked+"곳을 가렸어요" : "")+"."+(fails.length ? " 못 읽은 파일 "+fails.length+"개: "+fails[0] : ""), fails.length ? "bad" : "good");
+  if (added.length) chkToast("학생 "+added.length+"명 · "+n+"칸을 읽었어요"+(masked ? " · 개인정보 "+masked+"곳을 가렸어요" : "")+"."+(notes.length ? " "+notes.join(" / ") : "")+(fails.length ? " 못 읽은 파일 "+fails.length+"개: "+fails.join(" / ") : ""), fails.length || notes.some(x => /확인|뺐/.test(x)) ? "bad" : "good");
   else if (fails.length) chkToast(fails.join(" / "), "bad");
 }
 const ckDefGrade = () => { const g = ckGradesAll(); return g.length ? Math.max(...g) : 0; };
@@ -5478,6 +5550,7 @@ function ckSplitStudents(rows){
     const key = h ? h[2]+"|"+h[3]+"|"+chkNz(h[4]) : null, hd = h ? {cls:+h[2], no:+h[3], name:chkNz(h[4])} : {};
     if (!cur || (key && cur.key && key!==cur.key)){ cur = {key, head:hd, rows:[]}; parts.push(cur); }
     else if (key && !cur.key){ cur.key = key; cur.head = hd; }
+    else if (!key && parts.length > 1) cur.loose = (cur.loose||0) + 1;
     cur.rows.push(...rs);
   }
   return parts.length ? parts : [{head:{}, rows}];
@@ -5523,7 +5596,7 @@ function chkPasteBox(){
         if (!r || !r.entries.length) r = {name:"", others:[], schools:[], entries:[{grade, area, subject: area==="세특" ? subIn.value.trim() : "", text:raw.replace(/\r/g,"")}]};
         r.name = chkNz(nameIn.value) || r.name;
         const d = ckMakeDoc(r, {}, "붙여넣기"); CK.docs.push(d);
-        if (!CK.grades) CK.grades = [Math.max(...ckGradesAll())];
+        if (!CK.gradesUser){ CK_SC = null; CK.grades = [Math.max(...ckGradesAll())]; }
         chkSave(); closeModal(); chkRender(); chkToast(d.entries.length+"칸을 넣었어요.", "good");
       }}, "넣고 점검하기")));
   setTimeout(() => ta.focus(), 30);
@@ -5548,7 +5621,7 @@ function chkFromGen(){
         by.get(k).entries.push({grade:g, area:s.cat, subject: s.cat==="세특" ? (s.subjName || s.name || "") : "", text});
       }
       let n = 0; for (const x of by.values()){ CK.docs.push(ckMakeDoc({name:x.name, others:[], schools:[], entries:x.entries}, {sid:x.sid}, "생성기")); n++; }
-      if (!CK.grades) CK.grades = [Math.max(...ckGradesAll())];
+      if (!CK.gradesUser){ CK_SC = null; CK.grades = [Math.max(...ckGradesAll())]; }
       chkSave(); closeModal(); chkRender(); chkToast("생성기에서 학생 "+n+"명을 가져왔어요.", "good");
     }}, "가져와서 점검하기")));
 }
@@ -5588,10 +5661,13 @@ async function chkAIOne(en, single, signal){
   if (!ckAIReady()){ ckAIGo(); chkToast("AI 키가 없어 AI 2차 점검을 할 수 없어요. 위 ‘AI 연결’에 키를 넣거나, 규칙 점검 결과만 쓰세요.", "bad"); return false; }
   if (single) chkToast("AI가 이 칸을 읽는 중… (10~30초)");
   try{
-    const d = ckDocOf(en) || {}, before = en.text;
-    const ids = {names:d.names||[], schools:d.schools||[]}, masked = chkMaskAI(en.text, ids);   // 같은 길이로 가림 → 위치 그대로
+    const d = ckDocOf(en) || {}, before = en.text, meta0 = en.area+"|"+en.subject+"|"+en.grade, tok = en._aiTok = (en._aiTok||0) + 1;
+    // 이 학생뿐 아니라 점검기에 넣은 모든 학생·다른 사람 이름과 학교를 가림(엑셀·붙여넣기는 그 학생 이름만 알기 때문)
+    const allN = [], allS = []; for (const x of CK.docs){ allN.push(x.name||"", ...(x.names||[]), ...(x.others||[])); allS.push(...(x.schools||[])); }
+    const ids = {names:[...new Set(allN.filter(Boolean))], schools:[...new Set(allS.filter(Boolean))]}, masked = chkMaskAI(en.text, ids);   // 같은 길이로 가림 → 위치 그대로
     const data = parseJsonLoose(await callAI(CK_AI_SYS, chkMaskAI(ckAIAsk(en, masked), ids), signal, null, {json:true, maxTokens:2500}));
-    if (en.text !== before) throw new Error("기다리는 동안 글이 바뀌어 AI 제안을 붙이지 않았어요. 다시 눌러 주세요");
+    if (en._aiTok !== tok) return false;   // 그 사이 같은 칸을 다시 보냄 → 늦게 온 옛 답은 버림
+    if (en.text !== before || en.area+"|"+en.subject+"|"+en.grade !== meta0 || !ckDocOf(en)) throw new Error("기다리는 동안 글이나 영역·과목이 바뀌어 AI 제안을 붙이지 않았어요. 다시 눌러 주세요");
     if (!data || !Array.isArray(data.items)) throw new Error("AI 답을 읽지 못했어요");
     en.sugg = (en.sugg||[]).filter(x => x.src!=="AI" || x.state==="acc");
     let n = 0;
@@ -5603,12 +5679,12 @@ async function chkAIOne(en, single, signal){
       const lv = it.lv==="err" ? "err" : "chk", cat = ["기재 금지","문장 형식","맞춤법","내용"].includes(it.cat) ? it.cat : "AI 점검";
       en.sugg.push({kind:"ai", cat: cat==="내용" ? "AI 점검" : cat, lv, s:i, e:i+q.length, rep: it.rep==null ? null : chkMaskPII(String(it.rep)), label:"AI: "+chkMaskPII(String(it.cat||"점검")).slice(0, 20), why:chkMaskPII(String(it.why||"")), ref:"AI 2차 점검 · 교사 확인 필요", src:"AI", id:"a"+(CK.aiSeq = (CK.aiSeq||0)+1), state:"new"}); n++;
     }
-    en.ai = 1; en.aiErr = ""; chkSave();
+    en.ai = 1; en.aiErr = ""; chkSave(true);
     if (single){ chkToast(n ? "AI가 "+n+"곳을 더 찾았어요. 오른쪽 카드에서 받을지 고르세요." : "AI도 더 고칠 곳을 찾지 못했어요.", "good"); if (CK_OPEN) ckSheet(); }
     return true;
   }catch(e){
     if (e && e.name==="AbortError") throw e;
-    en.aiErr = chkMaskPII("AI 점검 실패: "+(e && e.message || e)); chkSave();
+    en.aiErr = chkMaskPII("AI 점검 실패: "+(e && e.message || e)); chkSave(true);
     if (single){ chkToast(en.aiErr, "bad"); if (CK_OPEN) ckSheet(); }
     if (e && e.kind && ["limit","stop","fatal"].includes(e.kind)) throw e;
     return false;
@@ -5655,7 +5731,8 @@ let FOLD_ST = (() => { try{ return JSON.parse(sessionStorage.getItem(FOLD_KEY)||
 const FOLD_NATIVE = typeof CSS!=="undefined" && CSS.supports && CSS.supports("field-sizing","content");
 function foldKeyOf(ta){
   const card = ta.closest("[data-id]"), kind = ta.classList.contains("result") ? "r" : ta.classList.contains("ck-ta") ? "ck" : (ta.id || (ta.placeholder||"").slice(0,12));
-  return (card ? card.getAttribute("data-id") : "") + "|" + kind;
+  const where = ta.closest("#ckSheet") ? "sheet" : ta.closest("#modal") ? "modal" : ta.closest("#chkApp") ? "chk" : "gen";
+  return where + "|" + (card ? card.getAttribute("data-id") : "") + "|" + kind;
 }
 function foldFit(ta){
   if (FOLD_NATIVE || ta.classList.contains("fold-off")) { if (!FOLD_NATIVE) ta.style.height = ""; return; }
@@ -5704,7 +5781,8 @@ function secSetup(){
   const nav = el("nav",{class:"sec-nav", id:"secNav", "aria-label":"항목"}), body = el("div",{class:"sec-body"});
   const mark = (n, k) => { if (n){ n.setAttribute("data-sec", k); body.append(n); } };
   const genWork = $("#panel") && $("#panel").parentElement;
-  mark($("#noticeBox"), "guide"); mark($("#ckNotice"), "guide"); mark($("#geminiBox"), "ai"); mark($("#chkApp"), "work"); mark(genWork, "work");
+  mark($("#noticeBox"), "guide"); mark($("#ckNotice"), "guide");
+ mark($("#geminiBox"), "ai"); mark($("#chkApp"), "work"); mark(genWork, "work");
   banner.after(el("div",{class:"sec-layout"}, nav, body));
   secApply();
   new MutationObserver(() => secApply()).observe(document.documentElement, {attributes:true, attributeFilter:["data-app"]});
@@ -5722,6 +5800,9 @@ function secCur(){
 }
 function secApply(){
   const k = secCur(); document.documentElement.setAttribute("data-sec", k);
+  // 사용 안내 탭 안에서는 안내 카드를 접지 않음(키보드로도) — 접으면 빈 카드만 남음
+  for (const nb of [$("#noticeBox"), $("#ckNotice")]) if (nb){ const sm = nb.querySelector(":scope>summary"); if (sm) sm.tabIndex = -1;
+    if (!nb.dataset.secHold){ nb.dataset.secHold = "1"; nb.addEventListener("toggle", () => { if (!nb.open && document.documentElement.getAttribute("data-sec")==="guide") nb.open = true; }); } }
   if (k==="guide"){ const d = secApp()==="gen" ? $("#noticeBox") : $("#ckNotice"); if (d) d.open = true; }
   secNav();
 }
@@ -5734,9 +5815,10 @@ function secGo(k, top){
 function secNav(){
   const nav = $("#secNav"); if (!nav) return;
   const a = secApp(), cur = secCur(), aiOn = secAIOn();
+  const fx = nav.contains(document.activeElement) ? [...nav.querySelectorAll("button")].indexOf(document.activeElement) : -1;   // 다시 그려도 초점 그 자리에
   const items = SEC_LIST[a].filter(x => !(x.k==="ai" && $("#geminiBox")?.hidden)).map(x => {
     const sub = x.k==="ai" ? (a==="chk" ? (aiOn ? "연결됨 · AI 점검은 선택" : "AI 2차 점검에만 · 선택") : (aiOn ? "연결됨" : "키를 넣어야 생성돼요")) : x.s;
-    const b = el("button",{type:"button", class:"sec-i"+(cur===x.k ? " on" : ""), "aria-current":cur===x.k ? "page" : null, onclick:() => secGo(x.k)},
+    const b = el("button",{type:"button", class:"sec-i"+(cur===x.k ? " on" : ""), "aria-current":cur===x.k ? "page" : null, "data-k":x.k, onclick:() => secGo(x.k)},
       el("span",{class:"sec-ic"}, ckIcon(x.ic, 20)), el("span",{class:"sec-t"}, el("b",{text:x.t}), el("small",{text:sub})),
       x.k==="ai" ? el("i",{class:"ck-dot "+(aiOn ? "" : "warn"), title: aiOn ? "연결됨" : "연결 안 됨"}) : null);
     const wrap = el("div",{class:"sec-g"}, b);
@@ -5752,7 +5834,63 @@ function secNav(){
     return wrap;
   });
   nav.replaceChildren(...items);
+  if (fx >= 0){ const bs = nav.querySelectorAll("button"); (bs[fx] || bs[0])?.focus({preventScroll:true}); }
 }
+// ---------- 사용 안내: 주요 규정 보기(사용자 2026-12-14 "사용안내는 생성기와 점검기의 내용이 다르게, 각각 조심해야 할 부분으로, 각 주요 규정등을 볼 수 있게") ----------
+// 규칙 표는 점검기 규칙(CHK_RULES)에서 바로 만들어, 규칙을 고치면 안내도 같이 바뀜
+const GUIDE_EXTRA = [   // 정규식 규칙 밖에서 점검하는 것
+  {cat:"문장 형식", lv:"err", label:"명사형 종결 아님", why:"문장은 ‘~함·~임·~음’ 같은 명사형으로 끝맺어요.", ref:"기재요령 p.30"},
+  {cat:"문장 형식", lv:"chk", label:"영문", why:"영문은 외국인 이름·도로명·일반화된 명사·도서명 같은 고유명사·단위처럼 허용된 경우만 써요(흔한 말은 참고).", ref:"기재요령 p.27~28"},
+  {cat:"문장 형식", lv:"info", label:"끝 마침표·괄호·따옴표 짝", why:"글 끝 마침표가 없거나 괄호·따옴표 짝이 안 맞아요.", ref:"참고"},
+  {cat:"개인정보·학교명", lv:"chk", label:"본문 속 이름", why:"본문에 학생 이름이나 다른 사람 이름이 들어 있으면 알려요.", ref:"기재요령 p.18 (개인정보)"},
+  {cat:"맞춤법", lv:"err", label:"자주 틀리는 표기", why:"‘몇일 → 며칠’처럼 자주 틀리는 표기를 바로잡아요. 꼼꼼한 검사는 한글 파일로 받아 한글 맞춤법 검사(F8).", ref:"한글 맞춤법·표준어 규정"},
+  {cat:"맞춤법", lv:"chk", label:"‘수·것·때·뿐’ 띄어쓰기", why:"의존 명사는 앞말과 띄어 써요.", ref:"한글 맞춤법 제42항"},
+  {cat:"AI 점검", lv:"err", label:"AI 설명·거절 문장", why:"‘아래 내용을 보내 주시면…’ 같은 AI의 설명·거절 문장이 그대로 들어갔어요.", ref:"기재요령 p.19 (2026 신설)"},
+  {cat:"분량", lv:"err", label:"분량 넘침", why:"항목별 최대(세특·창체 1,500B, 행특 900B)를 넘었어요.", ref:"기재요령 p.208"},
+  {cat:"분량", lv:"err", label:"공통과목 1·2 합산", why:"2022 개정 공통과목(공통국어·공통수학·공통영어·한국사·통합사회·통합과학·과학탐구실험)은 1·2를 합쳐 500자(1,500B) 안에.", ref:"기재요령 p.208"},
+  {cat:"같은 글", lv:"err", label:"다른 학생과 거의 같은 글", why:"여러 학생에게 거의 같은 특기사항을 쓰지 않아요.", ref:"기재 길라잡이 p.76·155"},
+  {cat:"같은 글", lv:"info", label:"다른 학생과 거의 같은 문장", why:"같은 문장이 여러 학생에게 되풀이돼요. 같은 수업이라 당연하면 그대로 둬도 돼요.", ref:"기재 길라잡이 p.76"},
+];
+const GUIDE_WRITE = [   // 생성기: 쓸 때 지킬 것
+  {label:"AI 글을 그대로 입력하지 않기", why:"생성형 AI가 만든 글은 교사가 사실인지 확인하고 고쳐서 넣어요.", ref:"기재요령 p.19 (2026 신설)"},
+  {label:"명사형으로 끝맺기", why:"‘~함·~임·~음’으로 끝내고 문장 끝에는 마침표를 찍어요.", ref:"기재요령 p.30"},
+  {label:"번호·기호로 나열하지 않기", why:"서술형 칸에는 특수문자·문단 번호를 쓰지 않는 게 원칙이에요.", ref:"기재요령 p.30"},
+  {label:"한자·외국 문자", why:"한자를 포함한 외국 문자는 쓰지 않아요. 영문은 허용된 경우(외국인 이름·고유명사·단위 등)만.", ref:"기재요령 p.27~28"},
+  {label:"분량", why:"세특(과목별)·자율·자치·동아리·진로 500자(1,500B), 행특 300자(900B). 한글 3B, 영문·숫자·빈칸·줄바꿈 1B.", ref:"기재요령 p.208"},
+  {label:"공통과목 1·2 합산", why:"2022 개정 공통과목은 1·2를 합쳐 500자 안에 써요(학기마다 나눠 쓰면 목표 750B).", ref:"기재요령 p.208"},
+  {label:"부정적 특성은 성장 관점으로", why:"단점을 단편적으로 쓰지 않고 성장 정도·발전 가능성이 보이게, 구체적인 누가기록을 근거로 써요. 보충학습 여부는 쓰지 않아요.", ref:"기재요령 p.115·158"},
+  {label:"학생마다 다르게", why:"여러 학생에게 같은 문장을 되풀이하지 않아요.", ref:"기재 길라잡이 p.76"},
+];
+const GUIDE_CAT_ORDER = ["기재 금지","개인정보·학교명","문장 형식","맞춤법","분량","같은 글","AI 점검"];
+function guideTable(rows, withLv){
+  return el("div",{class:"rule-tw"}, el("table",{class:"rule-t"},
+    el("thead",{}, el("tr",{}, withLv ? el("th",{class:"rl", text:"등급"}) : null, el("th",{text:"규정"}), el("th",{text:"내용"}), el("th",{class:"rr", text:"근거"}))),
+    el("tbody",{}, ...rows.map(r => el("tr",{},
+      withLv ? el("td",{class:"rl"}, el("span",{class:"rule-lv lv-"+r.lv, text:CHK_LV[r.lv]||""})) : null,
+      el("th",{scope:"row", text:r.label}), el("td",{text:r.why}), el("td",{class:"rr", text:r.ref}))))));
+}
+function guideRules(){
+  const src = "근거 쪽수는 2026학년도 학교생활기록부 기재요령(고등학교)·기재 길라잡이·나이스 기재유의어 기준이에요. ‘참고’는 규정이 아니라 권장이에요.";
+  const banned = CHK_RULES.filter(r => (r.cat==="기재 금지" || r.cat==="개인정보·학교명") && r.id!=="pii").map(r => ({label:r.label, why:r.why, ref:r.ref, lv:r.lv || "chk"}));
+  const g = $("#genRules");
+  if (g && !g.childElementCount) g.append(
+    el("h3",{class:"guide-h", text:"주요 규정 보기"}),
+    el("details",{class:"rule-sec"}, el("summary",{}, el("b",{text:"쓰는 방법 — 문장·분량"}), el("small",{text:GUIDE_WRITE.length+"가지"})), guideTable(GUIDE_WRITE, false)),
+    el("details",{class:"rule-sec"}, el("summary",{}, el("b",{text:"쓰면 안 되는 내용 — 기재 금지"}), el("small",{text:banned.length+"가지"})), guideTable(banned, false)),
+    el("p",{class:"hint rule-src", text:src}));
+  const c = $("#ckRules");
+  if (c && !c.childElementCount){
+    const all = CHK_RULES.map(r => ({cat:r.cat, lv:r.lv || (r.lvOf ? "err" : "chk"), label:r.label, why:r.why, ref:r.ref})).concat(GUIDE_EXTRA);
+    const cats = GUIDE_CAT_ORDER.filter(k => all.some(r => r.cat===k)).concat([...new Set(all.map(r => r.cat))].filter(k => !GUIDE_CAT_ORDER.includes(k)));
+    const RK = {err:0, chk:1, info:2};
+    c.append(el("h3",{class:"guide-h", text:"점검 규칙 전체 보기 ("+all.length+"가지)"}),
+      ...cats.map(k => { const rows = all.filter(r => r.cat===k).sort((a,b) => RK[a.lv]-RK[b.lv]);
+        const n = {err:0, chk:0, info:0}; rows.forEach(r => n[r.lv]++);
+        return el("details",{class:"rule-sec"}, el("summary",{}, el("b",{text:k}), el("small",{text:rows.length+"가지 · 오류 "+n.err+" · 확인 "+n.chk+" · 참고 "+n.info})), guideTable(rows, true)); }),
+      el("p",{class:"hint rule-src", text:src+" 소논문·연구보고서는 6개 과목 세특에서는 참고로, 그 밖에서는 오류로 봐요."}));
+  }
+}
+guideRules();
 // AI 연결로 옮겨 가기(점검기 'AI 키 없음' 알림 등)
 function ckAIGo(){ secGo("ai"); setTimeout(() => $("#apiKey")?.focus({preventScroll:true}), 150); }
 secSetup();
@@ -5944,7 +6082,7 @@ function chkXlsxSheet(name, cols, rows, o){
     const a = '<c r="'+col(c)+r+'" s="'+(CK_XF[k]||CK_XF.t)+'"';
     if (v===null || v===undefined || v==="") return a+'/>';
     if (typeof v==="number") return a+'><v>'+v+'</v></c>';
-    return a+' t="inlineStr"><is><t xml:space="preserve">'+xmlEsc(chkMaskPII(String(v))).replace(/\n/g,"&#10;")+'</t></is></c>';
+    return a+' t="inlineStr"><is><t xml:space="preserve">'+xmlEsc(chkMaskPII(String(v)).slice(0, 32000)).replace(/\n/g,"&#10;")+'</t></is></c>';
   };
   let xml = "";
   if (o.title) xml += '<row r="1" ht="24" customHeight="1">'+cell(1, 0, o.title, "title")+'</row>';
