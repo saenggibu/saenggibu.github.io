@@ -565,6 +565,13 @@ html[data-sec="guide"] .sec-body>[data-sec]:not([data-sec="guide"]){display:none
 .sec-body>details[data-sec]>summary{pointer-events:none}   /* 사용 안내 탭 안에서는 접지 않음(접으면 빈 카드만 남음) */
 .sec-body>details[data-sec]>summary::after,.sec-body>details[data-sec]>summary::marker{display:none;content:none}
 .sec-body>details[data-sec]>summary::-webkit-details-marker{display:none}
+
+/* 개인정보 가린 채 점검 · AI 점검은 선택 안내 */
+.ck-safe{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;padding:10px 14px;border-radius:var(--radius);background:var(--accent-soft,#e8f0ea);border:1px solid rgba(47,93,70,.18);font-size:.9rem;line-height:1.6;color:var(--ink,#23251f)}
+.ck-safe p{margin:0}
+.ck-safe b{color:var(--accent,#2f5d46)}
+.ck-safe-ic{flex:none;color:var(--accent,#2f5d46);margin-top:2px}
+.ck-work .ck-safe{margin:12px 0}
 /* ▲점검기 CSS▲ */
 </style>
 </head>
@@ -631,8 +638,8 @@ html[data-sec="guide"] .sec-body>[data-sec]:not([data-sec="guide"]){display:none
         규칙과 AI가 찾은 것이 맞는지 확인하고, 나이스에는 선생님이 직접 고쳐 넣으세요. 최종 확인과 책임은 기재한 선생님께 있어요(2026 기재요령 p.19).
       </div>
       <div class="notice">
-        <b>개인정보</b>
-        주민등록번호·주소·전화·메일은 읽자마자 같은 길이의 *로 가린 뒤에만 점검하고 저장해요. 학생 이름은 결과에 보여요. AI 2차 점검에는 이름·학교까지 ○로 가린 글만 가요.
+        <b>개인정보는 가린 채로 점검 · AI 점검은 선택</b>
+        주민등록번호·주소·전화·메일은 읽자마자 같은 길이의 *로 가리고, 가린 글로만 점검하고 저장해요. 점검은 이 컴퓨터 안에서 규칙으로 해요. <b style="display:inline">AI가 연결되어 있어도 AI 2차 점검은 저절로 하지 않고</b>, 결과 화면의 ‘AI 2차 점검’을 누를 때만 해요. 그때도 이름·학교까지 ○로 가린 글만 가요. 학생 이름은 결과에 보여요.
       </div>
       <div class="notice warn">
         <b>오류 · 확인 · 참고</b>
@@ -5136,6 +5143,7 @@ function chkToast(msg, cls){
 
 // ---------- 아이콘(SVG, 외부 파일 없음) ----------
 const CK_ICON = {
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   doc:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
   shield:'<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/>',
   book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/>',
@@ -5178,6 +5186,7 @@ function ckHero(){
     el("span",{class:"ck-drop-s", id:"ckReadMsg"}));
   return el("section",{class:"card ck-main"},
     ckCardHead("생기부 넣기", "나이스 PDF · 엑셀(.xlsx·.xlsm·.csv) · 글"),
+    ckSafe(true),
     el("div",{class:"ck-start"},
       el("div",{}, drop, input),
       el("div",{class:"ck-side"},
@@ -5189,9 +5198,20 @@ function ckHero(){
           el("ul",{},
             el("li",{text:"나이스에서 ‘학교생활기록부(Ⅱ)’를 PDF로 저장한 파일을 읽어요. 스캔본·사진은 글자를 읽지 못해요."}),
             el("li",{text:"엑셀은 학번·이름과 영역·과목·내용 열이 있으면 돼요. 생성기 엑셀판(.xlsm)·나이스 형식 엑셀도 그대로 넣을 수 있어요."}),
-            el("li",{text:"규칙 점검은 키 없이 돼요. AI 2차 점검은 위 ‘AI 연결’에 키가 있을 때만 해요."}),
+            el("li",{text:"점검은 키 없이 이 컴퓨터 안에서 규칙으로 해요. AI 2차 점검은 ‘AI 연결’이 되어 있어도 저절로 하지 않고, 결과 화면에서 누를 때만 해요(선택)."}),
             el("li",{text:"맞춤법은 자주 틀리는 표기만 바로 잡아요. 꼼꼼한 검사는 한글 파일로 받아 한글의 맞춤법 검사(F8)를 쓰세요."}),
             el("li",{text:"점검이 끝나면 결과 엑셀, 고친 글 복사, 3차 대조·확인 점검표, 과목별 수정 요청서를 받을 수 있어요."})))))) ;
+}
+// 개인정보는 가린 채 점검 · AI 점검은 선택(사용자 2026-12-14: AI가 연결돼 있어도 AI 점검은 선택으로 남기고, 가린 채 점검한다고 안내)
+function ckSafe(start){
+  return el("div",{class:"ck-safe", role:"note"}, el("span",{class:"ck-safe-ic"}, ckIcon("lock", 18)),
+    el("p",{},
+      el("b",{text: start ? "개인정보는 가린 채로 점검해요. " : "개인정보는 가린 채로 점검했어요. "}),
+      document.createTextNode(start
+        ? "주민등록번호·주소·전화·메일은 읽자마자 같은 길이의 *로 가리고, 가린 글로 이 컴퓨터 안에서 규칙 점검만 해요. "
+        : "규칙 점검은 *로 가린 글로 이 컴퓨터 안에서 했어요. "),
+      el("b",{text:"AI 점검은 선택이에요. "}),
+      document.createTextNode("AI가 연결되어 있어도 AI 2차 점검은 저절로 하지 않고 ‘AI 2차 점검’을 누를 때만 하며, 그때도 이름·학교까지 ○로 가린 글만 보내요.")));
 }
 // AI 연결 상태(점검기에서는 키 상자를 접어 두고, 필요할 때만 펼침)
 const ckAIReady = () => mode==="claude" || (mode==="key" && !!(($("#apiKey")||{}).value||"").trim());
@@ -5216,7 +5236,7 @@ function ckWork(){
     ckStat(sum.err, "오류", "bad", "고칠 가능성이 높아요"), ckStat(sum.chk, "확인", "warn", "선생님 판단이 필요해요"),
     ckStat(clean+"칸", "깨끗한 칸", "good"), ckStat(sum.acc, "받은 고침", ""));
   const prog = CK_AI ? el("div",{class:"ck-prog"}, el("i",{style:"width:"+Math.round(100*CK_AI.done/Math.max(1,CK_AI.total))+"%"}), el("span",{text:"AI 2차 점검 "+CK_AI.done+" / "+CK_AI.total+"칸"+(CK_AI.msg ? " · "+CK_AI.msg : "")})) : null;
-  return el("section",{class:"card ck-main ck-work"}, ckCardHead("점검 결과", "학생 "+CK.docs.length+"명 · "+ents.length+"칸 · 2026 기재요령 기준"), bar, stats, prog, ckTable(),
+  return el("section",{class:"card ck-main ck-work"}, ckCardHead("점검 결과", "학생 "+CK.docs.length+"명 · "+ents.length+"칸 · 2026 기재요령 기준"), bar, ckSafe(false), stats, prog, ckTable(),
     el("div",{class:"ck-foot"},
       ckBtn("ck-btn line sm", "upload", "학생 더 넣기", () => chkPick()),
       ckBtn("ck-btn line sm", "paste", "붙여넣기", () => chkPasteBox()),
@@ -5650,7 +5670,7 @@ let SEC_ST = (() => { try{ return JSON.parse(localStorage.getItem(SEC_KEY)||"{}"
 const secApp = () => document.documentElement.getAttribute("data-app")==="chk" ? "chk" : "gen";
 const secAIOn = () => typeof mode!=="undefined" && (mode==="claude" || (mode==="key" && !!(($("#apiKey")||{}).value||"").trim()));
 const SEC_LIST = {
-  gen:[{k:"work", t:"작성하기", s:"소감문 → 특기사항 초안", ic:"pen"}, {k:"ai", t:"AI 연결", ic:"spark"}, {k:"guide", t:"사용 안내", s:"개인정보·분량·한도", ic:"book"}],
+  gen:[{k:"guide", t:"사용 안내", s:"개인정보·분량·한도", ic:"book"}, {k:"ai", t:"AI 연결", ic:"spark"}, {k:"work", t:"작성하기", s:"소감문 → 특기사항 초안", ic:"pen"}],   // 생성기: 안내 → AI 연결 → 생성 순서(사용자 2026-12-14)
   chk:[{k:"work", t:"점검하기", s:"넣기 · 점검 결과", ic:"check"}, {k:"ai", t:"AI 연결", ic:"spark"}, {k:"guide", t:"사용 안내", s:"개인정보·오류 뜻·분량", ic:"book"}]
 };
 function secSetup(){
@@ -5689,7 +5709,7 @@ function secNav(){
   const nav = $("#secNav"); if (!nav) return;
   const a = secApp(), cur = secCur(), aiOn = secAIOn();
   const items = SEC_LIST[a].filter(x => !(x.k==="ai" && $("#geminiBox")?.hidden)).map(x => {
-    const sub = x.k==="ai" ? (aiOn ? "연결됨" : a==="chk" ? "AI 2차 점검에만 · 선택" : "키를 넣어야 생성돼요") : x.s;
+    const sub = x.k==="ai" ? (a==="chk" ? (aiOn ? "연결됨 · AI 점검은 선택" : "AI 2차 점검에만 · 선택") : (aiOn ? "연결됨" : "키를 넣어야 생성돼요")) : x.s;
     const b = el("button",{type:"button", class:"sec-i"+(cur===x.k ? " on" : ""), "aria-current":cur===x.k ? "page" : null, onclick:() => secGo(x.k)},
       el("span",{class:"sec-ic"}, ckIcon(x.ic, 20)), el("span",{class:"sec-t"}, el("b",{text:x.t}), el("small",{text:sub})),
       x.k==="ai" ? el("i",{class:"ck-dot "+(aiOn ? "" : "warn"), title: aiOn ? "연결됨" : "연결 안 됨"}) : null);
