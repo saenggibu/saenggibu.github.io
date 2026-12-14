@@ -275,7 +275,6 @@ kbd{font-family:inherit;font-size:.8em;border:1px solid var(--line);border-botto
 /* ▼점검기 CSS▼ */
 /* ===== 앱 전환(자동 생성기 / 자동 점검기) · 점검기 화면 — 문서/점검기_원본/checker.css 에서 고침 ===== */
 html[data-app="chk"] [data-app-only="gen"], html:not([data-app="chk"]) [data-app-only="chk"]{display:none!important}
-html[data-app="chk"]:not(.ck-key) #geminiBox{display:none!important}
 .ck-ai{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px;padding:8px 14px;border-radius:var(--radius);background:var(--surface2);font-size:.86rem;color:var(--muted)}
 .ck-ai .ck-link{margin-left:auto;min-height:36px}
 .ck-work>.ck-ai{margin-top:0}
@@ -514,6 +513,58 @@ textarea.fold-off{field-sizing:fixed;height:calc(3 * 1.65em + 18px)!important;mi
 .col-label:has(.fold-tg){justify-content:flex-start;align-items:center}.col-label:has(.fold-tg)>span:first-child{margin-right:auto}
 .col-label .meta + .fold-tg,.col-label .meter + .fold-tg{margin-left:6px}
 .ck-form .f>.ck-in{flex:none}   /* 글 붙여넣기 창 과목·이름 칸이 세로로 늘어나던 것 */
+
+/* 두 탭 같은 형식(2026-12-14): 점검기도 생성기처럼 카드(.card) → 머리줄(h2 + 오른쪽 안내) → 내용 */
+#chkApp{display:flex;flex-direction:column;gap:18px}
+.ck-card-h{justify-content:space-between;align-items:baseline;margin-bottom:12px;gap:8px}
+.ck-card-h .hint{margin:0}
+.ck-start{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+.ck-side{display:flex;flex-direction:column;gap:8px}
+.ck-side>.ck-btn{justify-content:flex-start;width:100%}
+.ck-side .ck-fine{margin-top:6px}
+.ck-main .ck-drop{min-height:280px}
+.ck-work.card{display:flex;flex-direction:column;gap:var(--ck-gap)}
+.ck-work.card>.ck-card-h{margin-bottom:-4px}
+.ck-work.card .ck-bar{box-shadow:none}
+.ck-work.card .ck-table-wrap{box-shadow:none}
+@media (max-width:760px){.ck-start{grid-template-columns:1fr}}
+
+/* 왼쪽 항목 탭(두 탭 공용) — 고른 항목만 보여 줌 */
+.sec-layout{display:grid;grid-template-columns:212px minmax(0,1fr);gap:18px;align-items:start}
+.sec-body{display:flex;flex-direction:column;gap:18px;min-width:0}
+html[data-sec="work"] .sec-body>[data-sec]:not([data-sec="work"]),
+html[data-sec="ai"] .sec-body>[data-sec]:not([data-sec="ai"]),
+html[data-sec="guide"] .sec-body>[data-sec]:not([data-sec="guide"]){display:none!important}
+.sec-nav{position:sticky;top:12px;display:flex;flex-direction:column;gap:6px;padding:6px;background:var(--surface2);border:1px solid var(--line);border-radius:var(--radius)}
+.sec-g{display:flex;flex-direction:column;gap:4px}
+.sec-i{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 10px;text-align:left;white-space:normal;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted)}
+.sec-i:hover{background:color-mix(in srgb,var(--surface) 60%,transparent);color:var(--fg)}
+.sec-i.on{background:var(--surface);color:var(--fg);border-color:var(--line);box-shadow:var(--shadow),inset 3px 0 0 var(--accent)}
+.sec-ic{flex:none;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;background:var(--surface2);color:var(--muted)}
+.sec-i.on .sec-ic{background:var(--accent-soft);color:var(--accent)}
+.sec-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.sec-t b{font-size:.95rem} .sec-t small{font-weight:500;font-size:.76rem;color:var(--muted)}
+.sec-sub{display:flex;flex-direction:column;gap:2px;margin:0 0 4px 22px;padding-left:10px;border-left:2px solid var(--line)}
+.sec-s{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:40px;padding:5px 10px;text-align:left;white-space:normal;border:0;border-radius:8px;background:transparent;color:var(--muted);font-weight:600;line-height:1.3}
+.sec-s span{overflow-wrap:anywhere} .sec-s small{font-weight:500;font-size:.74rem}
+.sec-s:hover{background:color-mix(in srgb,var(--surface) 60%,transparent);color:var(--fg)}
+.sec-s.on{background:var(--surface);color:var(--accent)}
+.sec-s.add{flex-direction:row;color:var(--accent);min-height:36px}
+#modeBadge{cursor:pointer}
+@media (max-width:900px){
+  .sec-layout{grid-template-columns:1fr;gap:12px}
+  .sec-nav{position:static;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));overflow:visible}
+  .sec-i{justify-content:center;text-align:center;gap:6px}
+  .sec-t{flex:0 1 auto}
+  .sec-ic{display:none}
+  .sec-g{flex:1 0 auto}
+  .sec-i{min-height:48px;padding:6px 10px}
+  .sec-i small,.sec-sub{display:none}
+  .sec-ic{width:30px;height:30px}
+}
+.sec-body>details[data-sec]>summary{pointer-events:none}   /* 사용 안내 탭 안에서는 접지 않음(접으면 빈 카드만 남음) */
+.sec-body>details[data-sec]>summary::after,.sec-body>details[data-sec]>summary::marker{display:none;content:none}
+.sec-body>details[data-sec]>summary::-webkit-details-marker{display:none}
 /* ▲점검기 CSS▲ */
 </style>
 </head>
@@ -571,6 +622,35 @@ textarea.fold-off{field-sizing:fixed;height:calc(3 * 1.65em + 18px)!important;mi
     </div>
   </details>
 
+  <!-- ▼점검기 안내▼ -->
+  <details class="card" id="ckNotice" data-app-only="chk">
+    <summary>사용 전 꼭 읽어 주세요</summary>
+    <div class="notice-grid">
+      <div class="notice bad">
+        <b>점검 결과는 고칠 후보예요</b>
+        규칙과 AI가 찾은 것이 맞는지 확인하고, 나이스에는 선생님이 직접 고쳐 넣으세요. 최종 확인과 책임은 기재한 선생님께 있어요(2026 기재요령 p.19).
+      </div>
+      <div class="notice">
+        <b>개인정보</b>
+        주민등록번호·주소·전화·메일은 읽자마자 같은 길이의 *로 가린 뒤에만 점검하고 저장해요. 학생 이름은 결과에 보여요. AI 2차 점검에는 이름·학교까지 ○로 가린 글만 가요.
+      </div>
+      <div class="notice warn">
+        <b>오류 · 확인 · 참고</b>
+        <b style="display:inline;color:var(--bad)">오류</b>는 기재요령 근거가 있어 고칠 가능성이 높은 것, <b style="display:inline;color:var(--warn)">확인</b>은 문맥에 따라 선생님 판단이 필요한 것, <b style="display:inline">참고</b>는 근거가 약해 알려만 드리는 것이에요. 카드마다 근거 쪽수가 붙어요.
+      </div>
+      <div class="notice">
+        <b>항목별 최대 분량 (2026 기재요령)</b>
+        <table class="limits">
+          <tr><th>항목</th><th style="text-align:right">글자</th><th style="text-align:right">바이트</th></tr>
+          <tr><td>교과세특(과목별) · 자율·자치 · 동아리 · 진로</td><td class="num">500자</td><td class="num">1,500</td></tr>
+          <tr><td>공통과목(1·2 합산, 2022 개정 1~2학년)</td><td class="num">500자</td><td class="num">1,500</td></tr>
+          <tr><td>행동특성 및 종합의견</td><td class="num">300자</td><td class="num">900</td></tr>
+        </table>
+        <span class="hint">한글 1자 3바이트, 영문·숫자·빈칸·줄바꿈 1바이트(2026 기재요령). 창체·행특은 학년 전체 기준.</span>
+      </div>
+    </div>
+  </details>
+  <!-- ▲점검기 안내▲ -->
   <section class="card" id="geminiBox" hidden>
     <div class="row" style="justify-content:space-between;margin-bottom:10px">
       <h2>AI 연결 (API 키)</h2>
@@ -627,8 +707,9 @@ textarea.fold-off{field-sizing:fixed;height:calc(3 * 1.65em + 18px)!important;mi
     <section class="card panel" id="panel"></section>
   </div>
 
-  <div class="foot" data-app-only="gen">
-    <p style="margin:0">작성 내용은 이 브라우저에만 저장돼요 · 옮기려면 <b>엑셀용 전체 복사</b> → 엑셀로 저장 → 새 탭에서 <b>자료 불러오기</b> · 학교 PC면 파일을 USB·클라우드에 두세요</p>
+  <div class="foot">
+    <p style="margin:0" data-app-only="chk">점검 자료는 주민번호·주소·전화·메일을 *로 가린 채 이 브라우저에만 저장돼요 · 다 쓰면 <b>내보내기</b>로 받아 두고 <b>점검 자료 모두 지우기</b>를 누르세요</p>
+    <p style="margin:0" data-app-only="gen">작성 내용은 이 브라우저에만 저장돼요 · 옮기려면 <b>엑셀용 전체 복사</b> → 엑셀로 저장 → 새 탭에서 <b>자료 불러오기</b> · 학교 PC면 파일을 USB·클라우드에 두세요</p>
     <span id="standaloneRow" hidden><button class="sm" id="getStandalone">공유용 HTML 받기 (API 키 입력판)</button> <span class="hint">다른 선생님께 드릴 때 — 받은 분이 API 키를 넣어 써요</span></span>
     <span class="hint" id="appVer"></span>
   </div>
@@ -5084,7 +5165,9 @@ function chkRender(){
   root.replaceChildren(has ? ckWork() : ckHero());
 }
 
-// 첫 화면: 한 줄 가치 + 넣는 곳 + 예시로 해 보기
+// 첫 화면(2026-12-14 '두 탭의 형식도 통일'): 생성기처럼 ① 사용 전 꼭 읽어 주세요(#ckNotice) ② AI 연결(#geminiBox) ③ 이 작업 카드
+// 작업 카드 = 머리줄(h2 + 오른쪽 안내) → 왼쪽 넣는 곳 · 오른쪽 다른 방법
+const ckCardHead = (title, right) => el("div",{class:"row ck-card-h"}, el("h2",{text:title}), right ? el("span",{class:"hint", text:right}) : null);
 function ckHero(){
   const input = el("input",{type:"file", multiple:true, accept:".pdf,.xlsx,.xls,.xlsm,.csv,.txt", hidden:true, onchange:e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) chkAddFiles(f); }});
   const drop = el("div",{class:"ck-drop", id:"ckDrop", tabindex:"0", role:"button", "aria-label":"생기부 파일 넣기", onclick:() => input.click(), onkeydown:e => { if (e.key==="Enter" || e.key===" "){ e.preventDefault(); input.click(); } }},
@@ -5093,39 +5176,25 @@ function ckHero(){
     el("span",{class:"ck-drop-s", text:"여러 학생·여러 파일을 한 번에 · 반 전체를 한 PDF로 뽑은 파일도 학생별로 나눠 읽어요"}),
     el("span",{class:"ck-btn primary lg", text:"파일 고르기"}),
     el("span",{class:"ck-drop-s", id:"ckReadMsg"}));
-  return el("div",{class:"ck-hero"},
-    el("section",{class:"ck-hero-l"},
-      el("span",{class:"ck-eyebrow", text:"2026 학교생활기록부 기재요령 기준"}),
-      el("h2",{class:"ck-h", text:"다 쓴 생기부, 넣기만 하면 고칠 곳부터 찾아 드려요"}),
-      el("p",{class:"ck-lead", text:"기재 금지 낱말, 분량, 문장 끝, 맞춤법, 다른 학생과 같은 문장까지 칸마다 짚고, 고친 안을 받을지 선생님이 고르세요."}),
-      el("ul",{class:"ck-points"},
-        ckPoint("shield","개인정보는 읽자마자 가려요","주민등록번호·주소·전화·메일은 같은 길이의 *로 바꾼 뒤에만 점검하고 저장해요. AI에는 이름·학교까지 가린 글만 가요."),
-        ckPoint("book","근거 쪽수까지 붙여요","오류마다 기재요령 쪽수와 까닭을 달아요. 근거가 약한 것은 ‘참고’로만 알려요."),
-        ckPoint("out","점검이 끝나면 바로 쓰게","고친 글 복사, 3차 대조·확인 점검표, 과목별 수정 요청서, 맞춤법 검사용 한글 파일.")),
-      el("div",{class:"ck-alt"},
-        el("span",{class:"ck-alt-t", text:"파일이 없으면"}),
+  return el("section",{class:"card ck-main"},
+    ckCardHead("생기부 넣기", "나이스 PDF · 엑셀(.xlsx·.xlsm·.csv) · 글"),
+    el("div",{class:"ck-start"},
+      el("div",{}, drop, input),
+      el("div",{class:"ck-side"},
+        el("div",{class:"col-label"}, el("span",{text:"파일이 없으면"})),
         ckBtn("ck-btn soft", "spark", "예시 학생 3명으로 해 보기", () => chkSample()),
         ckBtn("ck-btn line", "paste", "글 붙여넣기", () => chkPasteBox()),
-        ckBtn("ck-btn line", "pen", "생성기에서 가져오기", () => chkFromGen())),
-      ckAIChip()),
-    el("section",{class:"ck-hero-r"}, drop, input,
-      el("details",{class:"ck-fine"}, el("summary",{text:"할 수 있는 것과 못 하는 것"}),
-        el("ul",{},
-          el("li",{text:"나이스에서 ‘학교생활기록부(Ⅱ)’를 PDF로 저장한 파일을 읽어요. 스캔본·사진은 글자를 읽지 못해요."}),
-          el("li",{text:"엑셀은 학번·이름과 영역·과목·내용 열이 있으면 돼요. 생성기에서 받은 엑셀도 그대로 넣을 수 있어요."}),
-          el("li",{text:"규칙 점검은 기계가 하고, 문맥 판단은 ‘확인’으로 남겨요. AI 2차 점검은 AI 연결이 있을 때만, 이름·학교·개인정보를 이름·개인정보를 가린 글만 보내요."}),
-          el("li",{text:"맞춤법은 자주 틀리는 표기만 바로 잡아요. 꼼꼼한 검사는 한글 파일로 받아 한글의 맞춤법 검사(F8)를 쓰세요."}),
-          el("li",{text:"점검 결과는 도움일 뿐이에요. 최종 확인과 책임은 기재한 선생님께 있어요(2026 기재요령 p.19)."})))));
+        ckBtn("ck-btn line", "pen", "생성기에서 가져오기", () => chkFromGen()),
+        el("details",{class:"ck-fine"}, el("summary",{text:"할 수 있는 것과 못 하는 것"}),
+          el("ul",{},
+            el("li",{text:"나이스에서 ‘학교생활기록부(Ⅱ)’를 PDF로 저장한 파일을 읽어요. 스캔본·사진은 글자를 읽지 못해요."}),
+            el("li",{text:"엑셀은 학번·이름과 영역·과목·내용 열이 있으면 돼요. 생성기 엑셀판(.xlsm)·나이스 형식 엑셀도 그대로 넣을 수 있어요."}),
+            el("li",{text:"규칙 점검은 키 없이 돼요. AI 2차 점검은 위 ‘AI 연결’에 키가 있을 때만 해요."}),
+            el("li",{text:"맞춤법은 자주 틀리는 표기만 바로 잡아요. 꼼꼼한 검사는 한글 파일로 받아 한글의 맞춤법 검사(F8)를 쓰세요."}),
+            el("li",{text:"점검이 끝나면 결과 엑셀, 고친 글 복사, 3차 대조·확인 점검표, 과목별 수정 요청서를 받을 수 있어요."})))))) ;
 }
 // AI 연결 상태(점검기에서는 키 상자를 접어 두고, 필요할 때만 펼침)
 const ckAIReady = () => mode==="claude" || (mode==="key" && !!(($("#apiKey")||{}).value||"").trim());
-function ckAIChip(){
-  const on = ckAIReady(), open = document.documentElement.classList.contains("ck-key");
-  return el("div",{class:"ck-ai "+(on ? "on" : "off")},
-    el("i",{class:"ck-dot "+(on ? "" : "warn")}),
-    el("span",{text: on ? "AI 2차 점검을 쓸 수 있어요" : "AI 2차 점검은 AI 키가 있어야 해요 · 규칙 점검은 키 없이 돼요"}),
-    mode==="claude" ? null : el("button",{type:"button", class:"ck-link", onclick:() => { const h = document.documentElement; h.classList.toggle("ck-key"); chkRender(); if (h.classList.contains("ck-key")) $("#geminiBox")?.scrollIntoView({behavior:"smooth", block:"start"}); }}, open ? "AI 연결 접기" : "AI 연결 열기"));
-}
 const ckPoint = (ic, t, s) => el("li",{}, el("span",{class:"ck-pt-ic"}, ckIcon(ic, 20)), el("div",{}, el("b",{text:t}), el("span",{text:s})));
 
 // 작업 화면: 범위 → 요약 → 반 전체 표
@@ -5147,14 +5216,13 @@ function ckWork(){
     ckStat(sum.err, "오류", "bad", "고칠 가능성이 높아요"), ckStat(sum.chk, "확인", "warn", "선생님 판단이 필요해요"),
     ckStat(clean+"칸", "깨끗한 칸", "good"), ckStat(sum.acc, "받은 고침", ""));
   const prog = CK_AI ? el("div",{class:"ck-prog"}, el("i",{style:"width:"+Math.round(100*CK_AI.done/Math.max(1,CK_AI.total))+"%"}), el("span",{text:"AI 2차 점검 "+CK_AI.done+" / "+CK_AI.total+"칸"+(CK_AI.msg ? " · "+CK_AI.msg : "")})) : null;
-  return el("div",{class:"ck-work"}, bar, stats, prog, ckTable(), ckAIChip(),
+  return el("section",{class:"card ck-main ck-work"}, ckCardHead("점검 결과", "학생 "+CK.docs.length+"명 · "+ents.length+"칸 · 2026 기재요령 기준"), bar, stats, prog, ckTable(),
     el("div",{class:"ck-foot"},
       ckBtn("ck-btn line sm", "upload", "학생 더 넣기", () => chkPick()),
       ckBtn("ck-btn line sm", "paste", "붙여넣기", () => chkPasteBox()),
       ckBtn("ck-btn line sm", "pen", "생성기에서 가져오기", () => chkFromGen()),
       el("span",{class:"ck-sp"}),
-      ckBtn("ck-btn danger-ghost sm", "trash", "점검 자료 모두 지우기", () => confirmBox("점검기에 넣은 학생 "+CK.docs.length+"명의 글과 점검 결과를 이 브라우저에서 지워요. 되돌릴 수 없어요.", "모두 지우기", () => { CK = {docs:[], grades:null, seq:CK.seq||1}; /* 칸 번호는 다시 쓰지 않음(옛 한글 파일이 다른 칸에 붙지 않게) */ chkSave(); chkRender(); chkToast("점검 자료를 지웠어요.", "good"); }))),
-    el("p",{class:"ck-note", text:"주민번호·주소·전화·메일은 *로 가린 채 이 브라우저에만 저장돼요. AI 2차 점검을 누를 때만 그 칸 글이 이름·학교까지 가린 채로 AI에 가요."}));
+      ckBtn("ck-btn danger-ghost sm", "trash", "점검 자료 모두 지우기", () => confirmBox("점검기에 넣은 학생 "+CK.docs.length+"명의 글과 점검 결과를 이 브라우저에서 지워요. 되돌릴 수 없어요.", "모두 지우기", () => { CK = {docs:[], grades:null, seq:CK.seq||1}; /* 칸 번호는 다시 쓰지 않음(옛 한글 파일이 다른 칸에 붙지 않게) */ chkSave(); chkRender(); chkToast("점검 자료를 지웠어요.", "good"); }))));
 }
 const ckStat = (n, t, cls, tip) => el("div",{class:"ck-stat "+(cls||""), title:tip||""}, el("b",{text:String(n)}), el("span",{text:t}));
 function chkPick(){ const i = el("input",{type:"file", multiple:true, accept:".pdf,.xlsx,.xls,.xlsm,.csv,.txt"}); i.onchange = () => { const f = [...i.files]; if (f.length) chkAddFiles(f); }; i.click(); }
@@ -5474,7 +5542,7 @@ function ckAIAsk(en, masked){
   return "[영역] "+(en.grade ? en.grade+"학년 " : "")+CHK_LABEL[en.area]+(en.subject ? " · "+en.subject : "")+"\n[최대] "+(CHK_MAX[en.area]||1500)+"바이트\n[규칙 점검기가 이미 찾은 것 — 다시 쓰지 말 것]\n"+(known||"(없음)")+"\n\n[점검할 글]\n"+masked;
 }
 async function chkAIOne(en, single, signal){
-  if (!ckAIReady()){ document.documentElement.classList.add("ck-key"); chkRender(); chkToast("AI 키가 없어 AI 2차 점검을 할 수 없어요. 위에 열린 ‘AI 연결’에서 키를 넣거나, 규칙 점검 결과만 쓰세요.", "bad"); return false; }
+  if (!ckAIReady()){ ckAIGo(); chkToast("AI 키가 없어 AI 2차 점검을 할 수 없어요. 위 ‘AI 연결’에 키를 넣거나, 규칙 점검 결과만 쓰세요.", "bad"); return false; }
   if (single) chkToast("AI가 이 칸을 읽는 중… (10~30초)");
   try{
     const d = ckDocOf(en) || {}, before = en.text;
@@ -5504,7 +5572,7 @@ async function chkAIOne(en, single, signal){
   }
 }
 async function chkAIAll(){
-  if (!ckAIReady()){ document.documentElement.classList.add("ck-key"); chkRender(); return chkToast("AI 키가 없어 AI 2차 점검을 할 수 없어요. 위에 열린 ‘AI 연결’에서 키를 넣어 주세요.", "bad"); }
+  if (!ckAIReady()){ ckAIGo(); return chkToast("AI 키가 없어 AI 2차 점검을 할 수 없어요. 위 ‘AI 연결’에 키를 넣어 주세요.", "bad"); }
   const todo = ckAllEntries().filter(x => ckIn(x.en) && !x.en.ai && x.en.text.trim()).map(x => x.en);
   if (!todo.length) return chkToast("고른 학년의 칸은 모두 AI 점검을 마쳤어요.", "good");
   const ctl = new AbortController();
@@ -5570,6 +5638,79 @@ function foldAdd(ta){
 function foldScan(root){ (root.querySelectorAll ? root : document).querySelectorAll("textarea:not([data-fold])").forEach(foldAdd); if (root.tagName==="TEXTAREA") foldAdd(root); }
 new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType===1) foldScan(n); }).observe(document.documentElement, {childList:true, subtree:true});
 foldScan(document);
+
+// 점검기 '사용 전 꼭 읽어 주세요'도 생성기 안내 카드처럼: 처음엔 펼쳐 두고, 한 번 접으면 다음부터 접힌 채로
+try{ const nb = $("#ckNotice"); if (nb){ if (!localStorage.getItem("saenggibu.checker.seen")) nb.open = true; nb.addEventListener("toggle", () => { try{ if (!nb.open) localStorage.setItem("saenggibu.checker.seen","1"); }catch(e){} }); } }catch(e){}
+
+// ---------- 공용: 왼쪽 항목 탭(2026-12-14 사용자 "좌측에도 항목별 탭을 넣어서 구분이 쉽게 하자, 지금은 마우스 스크롤이 긴 편이야") ----------
+// 두 탭 모두 ① 작성하기/점검하기 ② AI 연결 ③ 사용 안내 — 누른 항목만 보여 줘서 스크롤을 줄임. 작성하기 아래에는 선생님이 만든 과목 탭(교과세특 물리 등)도 나란히.
+// 넓은 화면은 왼쪽 세로 탭(따라 내려옴), 좁은 화면(900px 미만)은 위쪽 가로 탭. 고른 항목은 앱마다 기억(saenggibu.sec.v1)
+const SEC_KEY = "saenggibu.sec.v1";
+let SEC_ST = (() => { try{ return JSON.parse(localStorage.getItem(SEC_KEY)||"{}") || {}; }catch(e){ return {}; } })();
+const secApp = () => document.documentElement.getAttribute("data-app")==="chk" ? "chk" : "gen";
+const secAIOn = () => typeof mode!=="undefined" && (mode==="claude" || (mode==="key" && !!(($("#apiKey")||{}).value||"").trim()));
+const SEC_LIST = {
+  gen:[{k:"work", t:"작성하기", s:"소감문 → 특기사항 초안", ic:"pen"}, {k:"ai", t:"AI 연결", ic:"spark"}, {k:"guide", t:"사용 안내", s:"개인정보·분량·한도", ic:"book"}],
+  chk:[{k:"work", t:"점검하기", s:"넣기 · 점검 결과", ic:"check"}, {k:"ai", t:"AI 연결", ic:"spark"}, {k:"guide", t:"사용 안내", s:"개인정보·오류 뜻·분량", ic:"book"}]
+};
+function secSetup(){
+  const banner = $("#noAiBanner"), foot = document.querySelector(".foot"); if (!banner || !foot || $(".sec-layout")) return;
+  const nav = el("nav",{class:"sec-nav", id:"secNav", "aria-label":"항목"}), body = el("div",{class:"sec-body"});
+  const mark = (n, k) => { if (n){ n.setAttribute("data-sec", k); body.append(n); } };
+  const genWork = $("#panel") && $("#panel").parentElement;
+  mark($("#noticeBox"), "guide"); mark($("#ckNotice"), "guide"); mark($("#geminiBox"), "ai"); mark($("#chkApp"), "work"); mark(genWork, "work");
+  banner.after(el("div",{class:"sec-layout"}, nav, body));
+  secApply();
+  new MutationObserver(() => secApply()).observe(document.documentElement, {attributes:true, attributeFilter:["data-app"]});
+  const tabs = $("#tabs"); if (tabs) new MutationObserver(() => secNav()).observe(tabs, {childList:true, subtree:true, characterData:true});
+  const mt = $("#modeText"); if (mt) new MutationObserver(() => secNav()).observe(mt, {childList:true, characterData:true, subtree:true});
+  const gb = $("#geminiBox"); if (gb) new MutationObserver(() => secNav()).observe(gb, {attributes:true, attributeFilter:["hidden"]});
+  $("#apiKey")?.addEventListener("input", () => secNav());
+  $("#modeBadge")?.addEventListener("click", () => secGo("ai"));
+}
+function secCur(){
+  const a = secApp(); let k = SEC_ST[a];
+  if (!k) k = (a==="gen" ? localStorage.getItem("saenggibu.webapp.seen") : localStorage.getItem("saenggibu.checker.seen")) ? "work" : "guide";   // 처음 온 분은 안내부터
+  if (k==="ai" && $("#geminiBox")?.hidden) k = "work";
+  return k;
+}
+function secApply(){
+  const k = secCur(); document.documentElement.setAttribute("data-sec", k);
+  if (k==="guide"){ const d = secApp()==="gen" ? $("#noticeBox") : $("#ckNotice"); if (d) d.open = true; }
+  secNav();
+}
+function secGo(k, top){
+  const a = secApp(); SEC_ST[a] = k; try{ localStorage.setItem(SEC_KEY, JSON.stringify(SEC_ST)); }catch(e){}
+  if (k!=="guide") try{ localStorage.setItem(a==="gen" ? "saenggibu.webapp.seen" : "saenggibu.checker.seen", "1"); }catch(e){}
+  secApply();
+  if (top !== false){ const l = $(".sec-layout"); if (l && l.getBoundingClientRect().top < 0) l.scrollIntoView({block:"start"}); }
+}
+function secNav(){
+  const nav = $("#secNav"); if (!nav) return;
+  const a = secApp(), cur = secCur(), aiOn = secAIOn();
+  const items = SEC_LIST[a].filter(x => !(x.k==="ai" && $("#geminiBox")?.hidden)).map(x => {
+    const sub = x.k==="ai" ? (aiOn ? "연결됨" : a==="chk" ? "AI 2차 점검에만 · 선택" : "키를 넣어야 생성돼요") : x.s;
+    const b = el("button",{type:"button", class:"sec-i"+(cur===x.k ? " on" : ""), "aria-current":cur===x.k ? "page" : null, onclick:() => secGo(x.k)},
+      el("span",{class:"sec-ic"}, ckIcon(x.ic, 20)), el("span",{class:"sec-t"}, el("b",{text:x.t}), el("small",{text:sub})),
+      x.k==="ai" ? el("i",{class:"ck-dot "+(aiOn ? "" : "warn"), title: aiOn ? "연결됨" : "연결 안 됨"}) : null);
+    const wrap = el("div",{class:"sec-g"}, b);
+    // 작성하기 아래: 선생님이 만든 과목 탭
+    if (a==="gen" && x.k==="work" && typeof state!=="undefined" && state.subjects && state.subjects.length){
+      wrap.append(el("div",{class:"sec-sub"}, ...state.subjects.map(s => el("button",{type:"button", class:"sec-s"+(s.id===state.active && cur==="work" ? " on" : ""), title:(s.name||"(이름 없음)")+" · "+catOf(s.cat).label,
+        onclick:() => { if (typeof running!=="undefined" && running && s.id!==state.active) return; if (s.id!==state.active){ state.active = s.id; save(); render(); } secGo("work"); }},
+        el("span",{text:s.name||"(이름 없음)"}), el("small",{text:catOf(s.cat).label}))),
+        el("button",{type:"button", class:"sec-s add", onclick:() => { if (typeof running!=="undefined" && running) return; secGo("work"); openNewTab(); }}, "+ 새 탭")));
+    }
+    // 점검하기 아래: 넣은 학생 수
+    if (a==="chk" && x.k==="work" && CK.docs.length) b.querySelector("small").textContent = "학생 "+CK.docs.length+"명 점검 중";
+    return wrap;
+  });
+  nav.replaceChildren(...items);
+}
+// AI 연결로 옮겨 가기(점검기 'AI 키 없음' 알림 등)
+function ckAIGo(){ secGo("ai"); setTimeout(() => $("#apiKey")?.focus({preventScroll:true}), 150); }
+secSetup();
+{ const _r = chkRender; chkRender = function(){ _r.apply(this, arguments); secNav(); }; }
 // ===================== 자동 점검기 · 내보내기 =====================
 // ⓪ 점검 결과 엑셀(.xlsx) ① 고친 글 복사(엑셀·나이스 붙여넣기용) ② 3차 대조·확인 점검표 ③ 과목별 수정 요청서 ④ 맞춤법 검사용 한글 파일(.hwpx) + 한글에서 고친 글 돌려 넣기
 
