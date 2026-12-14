@@ -791,7 +791,7 @@ html.ck-drag[data-app="chk"] body::after{content:"여기에 놓으면 점검 목
 
 <script>
 "use strict";
-const APP_VERSION = "2026.12.14";
+const APP_VERSION = "2026.12.15";
 // ---------- 기본값 ----------
 const CATS = [
   {key:"세특", label:"교과세특", max:1500},
@@ -5773,7 +5773,7 @@ let SEC_ST = (() => { try{ return JSON.parse(localStorage.getItem(SEC_KEY)||"{}"
 const secApp = () => document.documentElement.getAttribute("data-app")==="chk" ? "chk" : "gen";
 const secAIOn = () => typeof mode!=="undefined" && (mode==="claude" || (mode==="key" && !!(($("#apiKey")||{}).value||"").trim()));
 const SEC_LIST = {
-  gen:[{k:"guide", t:"사용 안내", s:"개인정보·분량·한도", ic:"book"}, {k:"ai", t:"AI 연결", ic:"spark"}, {k:"work", t:"작성하기", s:"소감문 → 특기사항 초안", ic:"pen"}],   // 생성기: 안내 → AI 연결 → 생성 순서(사용자 2026-12-14)
+  gen:[{k:"ai", t:"AI 연결", ic:"spark"}, {k:"work", t:"작성하기", s:"소감문 → 특기사항 초안", ic:"pen"}, {k:"guide", t:"사용 안내", s:"개인정보·분량·한도", ic:"book"}],   // 생성기: AI 연결 → 작성하기 → 사용 안내(사용 안내는 맨 끝, 사용자 2026-12-15)
   chk:[{k:"work", t:"점검하기", s:"넣기 · 점검 결과", ic:"check"}, {k:"ai", t:"AI 연결", ic:"spark"}, {k:"guide", t:"사용 안내", s:"개인정보·오류 뜻·분량", ic:"book"}]
 };
 function secSetup(){
