@@ -4611,10 +4611,11 @@ function chkMaskPII(t){
   return x
     .replace(/(?<!\d)\d{2}[01]\d[0-3]\d\s?-?\s?[1-8][\d*]{6}(?!\d)/g, chkStar)
     .replace(/[\w.+-]+[ \t]*(?:@|\([ \t]*[Aa][Tt][ \t]*\)|\[[ \t]*[Aa][Tt][ \t]*\]|[ \t]골뱅이[ \t])[ \t]*[\w-]+(?:(?:\.|[ \t]+\.[ \t]*|\.[ \t]+(?=(?:com|net|org|kr|co|uk|edu|ac|go|or|ne|io|dev|me|info|gov|biz|jp)(?![A-Za-z]))|[ \t]*(?:\([ \t]*[Dd][Oo][Tt][ \t]*\)|\[[ \t]*[Dd][Oo][Tt][ \t]*\]|[ \t]점[ \t])[ \t]*)[A-Za-z0-9][\w-]*)+/g, chkStar)   // 메일: 점으로 이어진 도메인이 꼭 있어야 함('pH 7 @ 25 °C'는 그대로). 붙은 점 · 앞뒤로 띄운 점 · 점 뒤만 띄운 소문자 끝말(example. com) · (dot). '…com. Co-authored'의 Co 는 그대로(2026-12-15 재검수)
-    .replace(/(?<![\w-])\d{1,5}(?:-\d{1,4})?,?\s+(?:[A-Z][a-z]+[\s-])*(?:[A-Z][a-z]+-?(?:ro|gil|daero)|[A-Z][a-z]+\s+(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Lane|Ln|Way|Court|Ct|Place|Pl)\b)\.?(?:,?\s*(?:\d+(?:beon)?-?gil|(?:Apt|Suite|Unit|#)\.?\s*\w+|[A-Z][a-z]+-(?:gu|si|gun|dong|eup|myeon|do)|[A-Z][a-z]+(?:\s[A-Z][a-z]+)?|\d{5}))*/g, chkStar)   // 영문 주소(123 Main St · 12 Sejong-daero, Jung-gu, Seoul)
+    .replace(/(?<![\w-])\d{1,5}(?:-\d{1,4})?,?\s+(?:[A-Z][a-z]+[\s-])*(?:[A-Z][a-z]+-?(?:ro|gil|daero)|[A-Z][a-z]+\s+(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Lane|Ln|Way|Court|Ct|Place|Pl)\b)\.?(?:,?\s*(?:\d+(?:beon)?-?gil|(?:Apartment|APARTMENT|Apt|APT|Suite|SUITE|Unit|UNIT|#)\.?\s*(?:No\.?\s*)?\w+|[A-Z][a-z]+-(?:gu|si|gun|dong|eup|myeon|do)|[A-Z][a-z]+(?:\s[A-Z][a-z]+)?|\d{5}))*/g, chkStar)   // 영문 주소(123 Main St · 12 Sejong-daero, Jung-gu, Seoul)
     .replace(/(?<![\w-])\d{1,5}(?:-\d{1,4})?,?[ \t]+(?:(?:[A-Za-z]+[ \t-]){0,3}[A-Za-z]+-(?:[Rr][Oo]|[Gg][Ii][Ll]|[Dd][Aa][Ee][Rr][Oo])|[A-Za-z]+(?:daero|gil)|(?:[A-Z][A-Za-z]*[ \t-]){1,3}(?:[Ss]treet|STREET|[Ss]t|ST|[Aa]venue|AVENUE|[Aa]ve|AVE|[Rr]oad|ROAD|[Rr]d|RD|[Bb]oulevard|BOULEVARD|[Bb]lvd|BLVD|[Dd]rive|DRIVE|[Dd]r|DR|[Ll]ane|LANE|[Ll]n|LN))\b\.?(?:,?[ \t]*(?:\d+(?:beon)?-?gil|(?:[Aa]pt|APT|[Ss]uite|SUITE|[Uu]nit|UNIT|#)\.?[ \t]*\w+|[A-Za-z]+-(?:gu|si|gun|dong|eup|myeon|do|GU|SI|GUN|DONG|EUP|MYEON|DO)|\d{5}))*/g, chkStar)   // 대문자로만 쓴 영문 주소(123 MAIN ST)·소문자 도로명(45 sejong-daero) — 도로 이름(대문자로 시작)과 도로 종류가 함께 있을 때만('2026 road safety'는 그대로)
     .replace(/(?<![\w-])\d{1,5}(?:-\d{1,4})?,?[ \t]+(?:(?!(?:the|a|an|on|in|at|to|of|for|and|or|by|with|from|per|km|m|cm|mm|kg|g|times|minutes|hours|days|weeks|years|people|students)\b)[A-Za-z]+[ \t]){1,2}(?:street|avenue|road|boulevard)\b\.?(?:,?[ \t]*(?:apartment|apt|suite|unit|#)\.?[ \t]*\w+)?/gi, chkStar)   // 소문자 주소(123 main street, apt 5B) — 번지 뒤 도로 이름(낱말 1~2개)+도로 종류. drive·lane 은 흔한 낱말이라 뺌('3 electric drive motors', '5 km on the road'는 그대로)
-    .replace(/(?<![\w-])\d{1,5}(?:-\d{1,4})?,?[ \t]+(?:(?!(?:the|a|an|on|in|at|to|of|for|and|or|by|with|from|per|km|m|cm|mm|kg|g|times|minutes|hours|days|weeks|years|people|students|electric|hard|disk|test|power|motor)\b)[A-Za-z]+[ \t]){1,2}(?:drive|lane|dr|ln)\b\.?,?[ \t]*(?:apartment|apt|suite|unit|#)\.?[ \t]*(?:no\.?[ \t]*)?\d+\w*/gi, chkStar)   // 소문자 drive·lane 주소는 호수(apt·suite·unit) 단서가 있을 때만(123 oak drive, apt 5B)
+    .replace(/(?<![\w-])\d{1,5}(?:-\d{1,4})?,?[ \t]+(?:(?!(?:the|a|an|on|in|at|to|of|for|and|or|by|with|from|per|km|m|cm|mm|kg|g|times|minutes|hours|days|weeks|years|people|students|electric|hard|disk|test|power|motor)\b)[A-Za-z]+[ \t]){1,2}(?:drive|lane|dr|ln)\b\.?,?[ \t]*(?:apartment|apt|suite|unit|#)\.?[ \t]*(?:no\.?[ \t]*)?[A-Za-z]?\d+[A-Za-z]?\b/gi, chkStar)   // 소문자 drive·lane 주소는 호수(apt·suite·unit) 단서가 있을 때만(123 oak drive, apt 5B)
+    .replace(/(\*{3,}),?[ \t]*(?:apartment|apt|suite|unit|#)\.?[ \t]*(?:no\.?[ \t]*)?[A-Za-z]?\d+[A-Za-z]?\b/gi, chkStar)   // 앞에서 가린 영문 주소 뒤에 남은 호수(Apartment 5B · APARTMENT 5B · apt B12 · apartment no. 5B)를 마저 가림
     .replace(/(?<![A-Za-z])(?:[A-Za-z]+-(?:[Rr][Oo]|[Gg][Ii][Ll]|[Dd][Aa][Ee][Rr][Oo])|[A-Za-z]+(?:daero|gil)|[A-Z][A-Za-z]*[ \t]+(?:Street|Avenue|Road|Boulevard|STREET|AVENUE|ROAD|BOULEVARD))[ \t]+\d{1,5}(?:-\d{1,4})?(?![\w])/g, chkStar)   // 도로명이 번지 앞에 온 것(Sejong-daero 110)
     .replace(/(?<![\d.])(?:\+\s?82[-\s.)]*\(?0?\)?\s?|\(?0\d{1,2}\)?[-\s.)]{0,2})\d{3,4}[-\s.]{0,2}\d{4}(?!\d)/g, m => /^\+|^\(?0/.test(m.trim()) ? chkStar(m) : m)
     .replace(/\+\s?82[-\s.)]*\(?0?\)?\s?\d{1,2}[-\s.)]{0,2}\d{3,4}[-\s.]{0,2}\d{4}(?!\d)/g, chkStar)   // +82 휴대폰·유선
@@ -5116,7 +5117,8 @@ function chkAreaOf(v){
   if (/^(행특|행동특성|종합의견|행동특성및종합의견)/.test(z)) return "행특";
   return "";
 }
-const CHK_ADMIN_COL = /확인|메모|비고|참고|점검|체크|할것|방법|입력|여부|날짜|일자|시간|담당|교사|선생|구분|코드|유형|상태|등록|제출|순서|결과|점수|등급|성취|평가|연락|주소|전화|메일|생년|주민|성별|성명|이름|보호자|부모|아버지|어머니|가족|직업|희망|휴대|번호/;   // 인적사항·관리용 열 — 영역 열이 아니면 글 길이와 상관없이 본문으로 안 읽음(2026-12-15 재검수)
+const CHK_PERSONAL_COL = /보호자|부모|아버지|어머니|가족|희망|연락처|전화|휴대|주소|생년|주민|성별|^(?:학생)?(?:성명|이름)$/;   // 인적사항 열 — 영역 이름이 들어 있어도 본문으로 안 읽음(진로 희망사항 등)
+const CHK_ADMIN_COL = /^(?:직업|부모직업|보호자직업|비고|메모|참고|확인|확인할것|점검|체크|등록방법|입력방법|방법|여부|날짜|일자|시간|담당|담당교사|교사|선생님|구분|코드|과목코드|유형|상태|등록|제출|제출여부|순서|결과|점수|등급|성취도|평가|번호|학번|반)$/;   // 관리용 열 — 열 제목 전체가 이것일 때만('성공적인 직업 생활' 같은 과목은 읽음)(2026-12-15 재검수)
 const CHK_SKIP_COL = /^(학번|번호|번|이름|성명|학년|반|성별|비고|메모|바이트|글자|글자수|분량|수준|지침|유형|소감문|소감|점검|자동\s*점검|체크|상중하|단계)/;
 async function chkReadSheet(buf, ext, defGrade){
   await needLib("xlsx","엑셀");
@@ -5163,7 +5165,7 @@ async function chkReadSheet(buf, ext, defGrade){
       } else {
         head.forEach((h, j) => {
           const z = chkNz(h); if (!z || CHK_SKIP_COL.test(z)) return;
-          const text = String(row[j]||"").trim(); if (!text || (!chkAreaOf(h) && CHK_ADMIN_COL.test(z)) || (!chkAreaOf(h) && !chkSubjLabel(h) && chkHan(text) < 10)) return;   // 인적사항·관리 열은 먼저 빼고, 영역·과목 이름 열만 짧은 글도 읽음
+          const text = String(row[j]||"").trim(); if (!text || CHK_PERSONAL_COL.test(z) || (!chkAreaOf(h) && CHK_ADMIN_COL.test(z)) || (!chkAreaOf(h) && !chkSubjLabel(h) && chkHan(text) < 10)) return;   // 인적사항·관리 열은 먼저 빼고, 영역·과목 이름 열만 짧은 글도 읽음
           const area = chkAreaOf(h) || "세특";
           docOf(sid, name).entries.push({grade:g, gAuto, area, subject: area==="세특" && !/^(세특|교과세특)$/.test(z) ? String(h).trim() : "", text});
         });
@@ -5402,9 +5404,9 @@ function ckSheet(){
   let o = $("#ckSheet");
   if (!o){ if (!CK_RET) CK_RET = document.activeElement; o = el("div",{id:"ckSheet", class:"ck-sheet", role:"dialog", "aria-modal":"true", "aria-label":"교정지"}); document.body.append(o); document.documentElement.classList.add("ck-lock"); }
   const top = el("header",{class:"ck-sh-top"},
-    el("button",{type:"button", class:"ck-ib", title:"앞 학생", "aria-label":"앞 학생", disabled:di<=0, onclick:() => go(-1)}, ckIcon("left")),
+    el("button",{type:"button", class:"ck-ib", title:CK.docs.length > ckStuN() ? "이전 항목" : "앞 학생", "aria-label":CK.docs.length > ckStuN() ? "이전 항목" : "앞 학생", disabled:di<=0, onclick:() => go(-1)}, ckIcon("left")),
     el("div",{class:"ck-sh-who"}, el("b",{text:ckLabelOf(d)}), el("span",{text:(di+1)+" / "+CK.docs.length+(CK.docs.length > ckStuN() ? "묶음" : "명")+" · "+list.length+"칸"})),
-    el("button",{type:"button", class:"ck-ib", title:"다음 학생", "aria-label":"다음 학생", disabled:di>=CK.docs.length-1, onclick:() => go(1)}, ckIcon("right")),
+    el("button",{type:"button", class:"ck-ib", title:CK.docs.length > ckStuN() ? "다음 항목" : "다음 학생", "aria-label":CK.docs.length > ckStuN() ? "다음 항목" : "다음 학생", disabled:di>=CK.docs.length-1, onclick:() => go(1)}, ckIcon("right")),
     el("span",{class:"ck-sp"}),
     el("button",{type:"button", class:"ck-btn line", onclick:ckCloseSheet}, ckIcon("x", 18), el("span",{text:"닫기"})));
   const rail = el("nav",{class:"ck-rail", "aria-label":"칸 목록"}, ...list.map(x => {
