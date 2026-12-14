@@ -572,6 +572,17 @@ html[data-sec="guide"] .sec-body>[data-sec]:not([data-sec="guide"]){display:none
 .ck-safe b{color:var(--accent,#2f5d46)}
 .ck-safe-ic{flex:none;color:var(--accent,#2f5d46);margin-top:2px}
 .ck-work .ck-safe{margin:12px 0}
+
+/* 점검 중 학생 더 넣기 칸 · 끌어오는 동안 화면 전체 표시 */
+.ck-more{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 0 12px;padding:14px 16px;border:2px dashed color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:var(--radius);background:var(--surface);cursor:pointer;transition:background .15s,border-color .15s}
+.ck-more:hover,.ck-more:focus-visible,.ck-more.over{border-color:var(--accent);background:var(--accent-soft);outline:none}
+.ck-more-ic{flex:none;width:44px;height:44px;border-radius:var(--radius);display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.ck-more-t{flex:1 1 260px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.ck-more-t span{color:var(--muted);font-size:.88rem;word-break:keep-all}
+.ck-more-t #ckReadMsg:empty{display:none}
+.ck-more-b{display:flex;gap:8px;flex-wrap:wrap}
+html.ck-drag[data-app="chk"] body::after{content:"여기에 놓으면 점검 목록에 넣어요";position:fixed;inset:14px;z-index:90;display:grid;place-items:center;border:3px dashed var(--accent);border-radius:16px;background:color-mix(in srgb,var(--accent-soft) 88%,transparent);color:var(--accent);font-size:1.5rem;font-weight:700;pointer-events:none}
+@media (max-width:600px){.ck-more-b{width:100%}.ck-more-b .ck-btn{flex:1 1 auto;justify-content:center}}
 /* ▲점검기 CSS▲ */
 </style>
 </head>
@@ -5038,7 +5049,13 @@ function chkAreaOf(v){
 const CHK_SKIP_COL = /^(학번|번호|번|이름|성명|학년|반|성별|비고|메모|바이트|글자|글자수|분량|수준|지침|유형|소감문|소감|점검|자동\s*점검|체크|상중하|단계)/;
 async function chkReadSheet(buf, ext, defGrade){
   await needLib("xlsx","엑셀");
-  const wb = window.XLSX.read(buf, {type:"array"});
+  // CSV 는 글자 판을 직접 풀어 읽음(UTF-8 → 안 되면 엑셀 한국어 CSV 의 EUC-KR). 그냥 넣으면 한글 머리글이 깨져 열을 못 찾음
+  let wb;
+  if (ext==="csv"){
+    const u8 = new Uint8Array(buf); let txt;
+    try{ txt = new TextDecoder("utf-8", {fatal:true}).decode(u8); }catch(e){ txt = new TextDecoder("euc-kr").decode(u8); }
+    wb = window.XLSX.read(txt.replace(/^\uFEFF/, ""), {type:"string", raw:true});
+  } else wb = window.XLSX.read(buf, {type:"array"});
   const docs = new Map();
   const docOf = (sid, name) => { const k = (sid||"")+"|"+chkNz(name); if (!docs.has(k)) docs.set(k, {sid:String(sid||""), name:chkNz(name), entries:[]}); return docs.get(k); };
   const gradeOf = (g, sid) => { const n = parseInt(g, 10); if (n>=1 && n<=3) return n; const s = String(sid||"").replace(/\D/g,""); if (s.length>=4 && /^[1-3]/.test(s)) return +s[0]; return defGrade; };
@@ -5229,6 +5246,7 @@ function ckWork(){
       ...all.map(g => el("button",{type:"button", class:"ck-chip"+(scope.includes(g)?" on":""), "aria-pressed":scope.includes(g)?"true":"false", onclick:() => { const s = new Set(ckScope()); s.has(g) ? s.delete(g) : s.add(g); if (!s.size) return chkToast("한 학년은 골라야 해요."); CK.grades = [...s].sort(); chkSave(); chkRender(); }}, g+"학년", g===cur ? el("small",{text:" 올해"}) : el("small",{text:" 지난 학년"}))),
       all.length > 1 ? el("span",{class:"ck-scope-h", text:"지난 학년 기록은 필요할 때만 켜세요"}) : null),
     el("div",{class:"ck-bar-act"},
+      ckBtn("ck-btn line", "upload", "학생 더 넣기", () => chkPick(), {title:"생기부 PDF·엑셀·글 파일을 더 넣어 함께 점검해요. 화면 어디에 끌어다 놓아도 돼요."}),
       ckBtn("ck-btn line", "spark", CK_AI ? "AI 점검 멈추기" : "AI 2차 점검", () => CK_AI ? CK_AI.abort() : chkAIAll(), {title:"규칙으로 못 잡는 문맥 문제를 AI가 더 찾아요. 이름·개인정보를 가린 글만 보내요."}),
       ckBtn("ck-btn primary", "out", "내보내기", () => chkExportBox())));
   const stats = el("div",{class:"ck-stats"},
@@ -5237,10 +5255,15 @@ function ckWork(){
     ckStat(clean+"칸", "깨끗한 칸", "good"), ckStat(sum.acc, "받은 고침", ""));
   const prog = CK_AI ? el("div",{class:"ck-prog"}, el("i",{style:"width:"+Math.round(100*CK_AI.done/Math.max(1,CK_AI.total))+"%"}), el("span",{text:"AI 2차 점검 "+CK_AI.done+" / "+CK_AI.total+"칸"+(CK_AI.msg ? " · "+CK_AI.msg : "")})) : null;
   return el("section",{class:"card ck-main ck-work"}, ckCardHead("점검 결과", "학생 "+CK.docs.length+"명 · "+ents.length+"칸 · 2026 기재요령 기준"), bar, ckSafe(false), stats, prog, ckTable(),
+    // 점검 중에도 학생 더 넣기(사용자 2026-12-14 '점검할 때도 드래그앤드롭이나 첨부하기가 가능하게, 추가로 학생을 더 점검')
+    el("div",{class:"ck-more", id:"ckDrop", tabindex:"0", role:"button", "aria-label":"학생 더 넣기 — 생기부 파일 고르기", onclick:e => { if (!e.target.closest("button")) chkPick(); }, onkeydown:e => { if (e.target===e.currentTarget && (e.key==="Enter" || e.key===" ")){ e.preventDefault(); chkPick(); } }},
+      el("span",{class:"ck-more-ic"}, ckIcon("upload", 24)),
+      el("div",{class:"ck-more-t"}, el("b",{text:"학생 더 넣기 — 생기부 PDF·엑셀을 여기에 놓으세요"}), el("span",{text:"넣은 학생은 지금 목록에 더해져 함께 점검해요. 개인정보는 읽자마자 *로 가려요."}), el("span",{class:"ck-drop-s", id:"ckReadMsg"})),
+      el("div",{class:"ck-more-b"},
+        ckBtn("ck-btn line sm", "upload", "파일 고르기", () => chkPick()),
+        ckBtn("ck-btn line sm", "paste", "글 붙여넣기", () => chkPasteBox()),
+        ckBtn("ck-btn line sm", "pen", "생성기에서 가져오기", () => chkFromGen()))),
     el("div",{class:"ck-foot"},
-      ckBtn("ck-btn line sm", "upload", "학생 더 넣기", () => chkPick()),
-      ckBtn("ck-btn line sm", "paste", "붙여넣기", () => chkPasteBox()),
-      ckBtn("ck-btn line sm", "pen", "생성기에서 가져오기", () => chkFromGen()),
       el("span",{class:"ck-sp"}),
       ckBtn("ck-btn danger-ghost sm", "trash", "점검 자료 모두 지우기", () => confirmBox("점검기에 넣은 학생 "+CK.docs.length+"명의 글과 점검 결과를 이 브라우저에서 지워요. 되돌릴 수 없어요.", "모두 지우기", () => { CK = {docs:[], grades:null, seq:CK.seq||1}; /* 칸 번호는 다시 쓰지 않음(옛 한글 파일이 다른 칸에 붙지 않게) */ chkSave(); chkRender(); chkToast("점검 자료를 지웠어요.", "good"); }))));
 }
@@ -5612,9 +5635,12 @@ async function chkAIAll(){
   if (sw) sw.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) chkSwitch(b.dataset.go, true); });
   // 점검기 화면에서는 끌어다 놓기·붙여넣기를 생성기 불러오기 대신 점검기로(창 단계에서 먼저 받음)
   const onChk = () => document.documentElement.dataset.app==="chk";
-  window.addEventListener("dragover", e => { if (!onChk() || !e.dataTransfer) return; if (e.target.closest && e.target.closest("textarea,input")) return; e.stopImmediatePropagation(); e.preventDefault(); if (![...(e.dataTransfer.types||[])].includes("Files")){ e.dataTransfer.dropEffect = "none"; return; } e.dataTransfer.dropEffect = "copy"; $("#ckDrop")?.classList.add("over"); }, true);
-  window.addEventListener("dragleave", e => { if (!onChk()) return; e.stopImmediatePropagation(); if (!e.relatedTarget) $("#ckDrop")?.classList.remove("over"); }, true);
-  window.addEventListener("drop", e => { if (!onChk() || !e.dataTransfer) return; if (e.target.closest && e.target.closest("textarea,input")) return; e.stopImmediatePropagation(); e.preventDefault(); $("#ckDrop")?.classList.remove("over"); const f = [...(e.dataTransfer.files||[])]; if (!f.length) return; e.preventDefault(); if (!$("#modalBg").hidden) return chkToast("열린 창을 먼저 닫고 놓아 주세요.", "bad"); chkAddFiles(f); }, true);
+  const hasFiles = e => [...(e.dataTransfer && e.dataTransfer.types || [])].includes("Files");
+  const dragOff = () => { document.documentElement.classList.remove("ck-drag"); $("#ckDrop")?.classList.remove("over"); };
+  window.addEventListener("dragover", e => { if (!onChk() || !e.dataTransfer) return; if (!hasFiles(e) && e.target.closest && e.target.closest("textarea,input")) return; e.stopImmediatePropagation(); e.preventDefault(); if (!hasFiles(e)){ e.dataTransfer.dropEffect = "none"; return; } e.dataTransfer.dropEffect = "copy"; if ($("#modalBg").hidden) document.documentElement.classList.add("ck-drag"); $("#ckDrop")?.classList.add("over"); }, true);
+  window.addEventListener("dragleave", e => { if (!onChk()) return; e.stopImmediatePropagation(); if (!e.relatedTarget) dragOff(); }, true);
+  window.addEventListener("dragend", dragOff, true);
+  window.addEventListener("drop", e => { if (!onChk() || !e.dataTransfer) return; dragOff(); if (!hasFiles(e) && e.target.closest && e.target.closest("textarea,input")) return; e.stopImmediatePropagation(); e.preventDefault(); const f = [...(e.dataTransfer.files||[])]; if (!f.length) return; e.preventDefault(); if (!$("#modalBg").hidden) return chkToast("열린 창을 먼저 닫고 놓아 주세요.", "bad"); chkAddFiles(f); }, true);
   window.addEventListener("paste", e => { if (onChk() && !(e.target.closest && e.target.closest("textarea,input,[contenteditable]"))) e.stopImmediatePropagation(); }, true);   // 입력칸 밖 붙여넣기가 생성기 불러오기를 열지 않게
   const start = location.hash==="#check" ? "chk" : (prefs().app==="chk" ? "chk" : "gen");
   chkSwitch(start, false);
