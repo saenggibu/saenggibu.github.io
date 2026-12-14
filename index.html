@@ -574,7 +574,7 @@ html[data-sec="guide"] .sec-body>[data-sec]:not([data-sec="guide"]){display:none
 .ck-work .ck-safe{margin:12px 0}
 
 /* 점검 중 학생 더 넣기 칸 · 끌어오는 동안 화면 전체 표시 */
-.ck-more{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 0 12px;padding:14px 16px;border:2px dashed color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:var(--radius);background:var(--surface);cursor:pointer;transition:background .15s,border-color .15s}
+.ck-more{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:12px 0 0;padding:12px 16px;border:2px dashed color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:var(--radius);background:var(--surface);cursor:pointer;transition:background .15s,border-color .15s}
 .ck-more:hover,.ck-more:focus-visible,.ck-more.over{border-color:var(--accent);background:var(--accent-soft);outline:none}
 .ck-more-ic{flex:none;width:44px;height:44px;border-radius:var(--radius);display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
 .ck-more-t{flex:1 1 260px;display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -4661,7 +4661,7 @@ const CHK_RULES = [
   {id:"parent", cat:"기재 금지", lv:"chk", re:/(?:아버지|어머니|부모님?|아빠|엄마|부친|모친|삼촌|이모|고모|외삼촌|큰아버지|작은아버지|형|누나|언니|오빠)(?:의|가|께서|는|이)?\s*(?:직업|직장|회사|근무|운영하(?:는|시는)|일하(?:는|시는)|종사|직위|직책|의사|변호사|교수|판사|검사|공무원|사업|대표|CEO|원장)/g, label:"부모·가족 지위", why:"부모(친인척)의 직업·직장·직위처럼 사회·경제적 지위를 짐작하게 하는 내용은 쓸 수 없어요.", ref:"기재요령 p.18 · 나이스 F"},
   {id:"scholar", cat:"기재 금지", lv:"err", re:/장학생|장학금|장학\s*재단/g, label:"장학금", why:"장학생·장학금 관련 내용은 쓸 수 없어요.", ref:"기재요령 p.18 · 나이스 G"},
   {id:"univ", cat:"기재 금지", lv:"err", re:/(?<!학교\s?밖\s?교육기관\()[가-힣○]{2,}(?:대학교|대학원|교육대학|과학기술원)|카이스트|KAIST|포스텍|POSTECH|UNIST|DGIST|GIST(?![A-Za-z])|(?:서울|연세|고려|성균관|한양|중앙|경희|이화|부산|경북|전남|충남|경상|창원|경남|인제|동아|부경|해양)대(?=\s|학|교|의|에|를|을|$)/g, label:"대학명", why:"특정 대학 이름은 쓸 수 없어요. 교육감이 승인한 학교 밖 교육은 '학교 밖 교육기관(대학)'처럼 유형만 써요.", ref:"기재요령 p.18·80 · 나이스 H"},
-  {id:"brand", cat:"기재 금지", lv:"chk", re:/삼성|엘지|LG(?![A-Za-z])|현대자동차|현대(?=\s?(?:차|기아|모비스|중공업))|SK(?![A-Za-z])|네이버|카카오|구글|Google|유튜브|YouTube|애플(?!\s?파이)|Apple|마이크로소프트|Microsoft|아마존|Amazon|테슬라|Tesla|넷플릭스|인스타그램|페이스북|틱톡|쿠팡|배달의\s?민족|스타벅스|맥도날드|챗\s?GPT|ChatGPT|Chat\s?GPT|제미나이|Gemini|클로드|뤼튼|패들렛|Padlet|캔바|Canva|미리캔버스|띵커벨|멘티미터|Mentimeter|노션|Notion|EBS(?!i)|KBS|MBC|SBS|JTBC|TED(?![a-z])|TEDx|세바시/g, label:"상호·기관명", why:"상호명·기관명(회사·상표·방송사 등)은 쓸 수 없어요. '생성형 AI', '협업 도구', '강연 영상'처럼 일반적인 말로 바꿔요. 도서명·저자명 속 이름은 괜찮아요.", ref:"기재요령 p.18·157 · 나이스 H"},
+  {id:"brand", cat:"기재 금지", lv:"chk", re:/삼성|엘지|LG(?![A-Za-z])|현대자동차|현대(?=\s?(?:차|기아|모비스|중공업))|SK(?![A-Za-z])|네이버|카카오|구글|Google|유튜브|YouTube|애플(?!\s?파이)|Apple|마이크로소프트|Microsoft|아마존|Amazon|테슬라|Tesla|넷플릭스|인스타그램|페이스북|틱톡|쿠팡|배달의\s?민족|스타벅스|맥도날드|챗\s?GPT|ChatGPT|Chat\s?GPT|제미나이|Gemini|클로드|뤼튼|패들렛|Padlet|캔바|Canva|미리캔버스|띵커벨|멘티미터|Mentimeter|노션|Notion|EBS(?!i)|KBS|MBC|SBS|JTBC|TED(?![a-z])|TEDx|세바시|오픈\s?AI|OpenAI|코파일럿|Copilot|통계청|유네스코|UNESCO|OECD|(?<![A-Za-z])UN(?![A-Za-z])/g, label:"상호·기관명", why:"상호명·기관명(회사·상표·방송사 등)은 쓸 수 없어요. '생성형 AI', '협업 도구', '강연 영상'처럼 일반적인 말로 바꿔요. 도서명·저자명 속 이름은 괜찮아요.", ref:"기재요령 p.18·157 · 나이스 H"},
   {id:"lecturer", cat:"기재 금지", lv:"chk", re:/[가-힣]{2,4}\s?(?:강사|교수|박사|작가|연구원)님?(?:의|께서|이|가|을|를)?\s?(?:강연|강의|특강|수업)/g, label:"강사명", why:"학생이 들은 강의·강연의 강사 이름은 쓸 수 없어요.", ref:"기재요령 p.18 · 나이스 H"},
   {id:"school", cat:"개인정보·학교명", lv:"err", re:/[가-힣○]{2,}\s?(?:여자\s?)?(?:(?:고등학교|중학교|초등학교)|(?:고교|여고|여중)(?=$|[^가-힣]|(?:에서|에게|에|의|을|를|은|는|이|가|와|과|도|로|으로|부터|까지|만|생|출신|졸업|재학|학생)(?:[^가-힣]|$)))/g, test:(m)=>!CHK_SCH_SKIP.test(m[0].replace(/\s?(?:여자\s?)?(?:고등학교|중학교|초등학교|고교|여고|여중)$/,"")), label:"학교명", why:"재학(출신) 학교를 알 수 있는 이름(학교명·재단명·축제명·별칭)은 쓸 수 없어요.", ref:"기재요령 p.19 · 나이스 I"},
   {id:"pii", cat:"개인정보·학교명", lv:"err", re:/\*{3,}(?:[\s.-]*\*+)*/g, label:"개인정보(가려 둠)", why:"주민번호·전화·메일·주소 같은 개인정보가 본문에 들어 있었어요. 점검기는 *로 가려 두었고, 나이스 본문에서도 지워야 해요.", ref:"기재요령 p.18 (개인정보)"},
@@ -4677,6 +4677,9 @@ const CHK_RULES = [
   // ── 문장 형식(기재요령 p.27~30) ──
   {id:"hanja", cat:"문장 형식", lv:"err", re:/[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]+/g, label:"한자", why:"한자를 포함한 외국 문자는 쓸 수 없어요(한문·중국어 세특도 마찬가지). 한글로 바꿔요.", ref:"기재요령 p.27~28 · 길라잡이 p.92"},
   {id:"bullet", cat:"문장 형식", lv:"chk", re:/^\s*(?:[-*•·▶▷■□◆◇●○★☆※]|\d{1,2}[.)]|[①-⑳]|\(\d{1,2}\))\s|[■□◆◇●★☆▶▷※①-⑳]/gm, test:(m)=>!/^○+$/.test(m[0].trim()), label:"번호·기호", why:"서술형 항목에는 특수문자와 문단 구분 번호·기호를 쓰지 않는 게 원칙이에요.", ref:"기재요령 p.30"},
+  // ── 학교 현장점검단 컨설팅(2026.12.7)·최종 점검 안내: 교사 관찰 시점, 도서명은 작은따옴표 ──
+  {id:"stuview", cat:"문장 형식", lv:"chk", re:/깨달(?:음|았|은|아|게)|알게\s?(?:됨|되었|되어|된|됐)|느낌(?=\s?\.|$)|느꼈(?:음|다|고)|계기가\s?(?:됨|되었|된|됐)|다짐(?:함|하였|했|하며|함\.)/g, label:"학생 시점 서술", why:"‘깨달음·알게 됨·느낌·계기가 됨·다짐함’은 학생 쪽 시점이에요. 교사가 관찰한 모습(~을 설명함·~모습이 돋보임)으로 바꿔요.", ref:"학생부 현장점검단 컨설팅(2026.12.7)"},
+  {id:"bookmark", cat:"문장 형식", lv:"chk", re:/[『』《》「」〈〉]/g, rep:"'", label:"겹낫표·꺾쇠 기호", why:"도서명·작품명은 작은따옴표로 '도서명(저자명)'처럼 써요. 『 』《 》 같은 기호는 쓰지 않아요.", ref:"학생부 현장점검단 컨설팅(2026.12.7)"},
   // ── 부정적 표현(2026: 교육적 관점 · 누가기록 권장) ──
   {id:"negmust", cat:"문장 형식", lv:"chk", re:/미흡|소극적|산만(?:함|하|한|해|했|스러)|불성실|게으|나태|뒤처|뒤떨어|학습\s*부진|미도달|보충\s*학습|최소\s*성취\s*수준|기초\s*학력|분발이\s*필요/g, label:"부정적 표현", why:"부정적인 특성은 단편적으로 쓰지 말고 성장 정도·발전 가능성이 보이게 교육적 관점으로 써요(구체적인 누가기록 권장). 보충학습 여부는 쓰지 않아요.", ref:"기재요령 p.115·158"},
   {id:"compare", cat:"문장 형식", lv:"info", re:/누구보다|반에서\s*가장|학급에서\s*가장|다른\s*(?:학생|친구)들?보다|최고(?:의)?\s|탁월|완벽|천재|압도적|독보적|단연|타의\s*추종/g, label:"비교·과장 표현", why:"다른 학생과 비교하거나 지나치게 높이는 말은 근거가 약해 보일 수 있어요. 관찰한 행동으로 바꿔 보세요(기재요령의 금지어는 아님).", ref:"참고 (교육적 관점)"},
@@ -4756,6 +4759,8 @@ function chkRun(text, ctx){
       add({kind:"flat", cat:"문장 형식", lv:"err", s:st.s+ws, e:st.s+w.length, rep:chkNounEnd(w.slice(ws)), label:"명사형 종결 아님", why:"특기사항 문장은 명사형 어미(~함·~임·~됨·~보임)로 끝내요.", ref:"기재요령 p.30", src:"규칙"});
     }
   }
+  // 겹문장 연속(현장점검단: 이어진 문장이 4~5개 겹치는 AI 문체) — 한 문장에 잇는 말이 4개 이상
+  for (const st of sents){ const n = (st.t.match(/(?:하고|하며|하여|하면서|으며|이며|였고|했고|았고|었고|였으며|했으며|면서)(?=[\s,])/g)||[]).length; if (n >= 4) add({kind:"long", cat:"문장 형식", lv:"info", s:st.s, e:st.s+st.t.length, rep:null, label:"겹문장 연속("+(n+1)+"개)", why:"한 문장에 ‘~하고·~하며·~하여’로 이어진 문장이 많아요. 두세 문장으로 나누면 읽기 쉬워요(AI 문체로 보이기 쉬움).", ref:"학생부 현장점검단 컨설팅(2026.12.7)", src:"규칙"}); }
   const body = t.trim();
   if (body && !/[.!?]["'”’)\]」』]*$/.test(body)){ const e = t.replace(/\s+$/,"").length; add({kind:"end", cat:"문장 형식", lv:"info", s:e, e, rep:".", label:"끝 마침표 없음", why:"마지막 문장 끝에 마침표가 없어요.", ref:"참고", src:"규칙"}); }
   // 짝이 안 맞는 따옴표·괄호
@@ -4901,7 +4906,9 @@ const CHK_HEADS = [
   ["독서", /독\s*서\s*활\s*동\s*상\s*황/],
   ["행특", /행\s*동\s*특\s*성\s*및\s*종\s*합\s*의\s*견/],
 ];
-const CHK_JUNK = [/\S+\/\s*\d{4}\.\d{2}\.\d{2}\s*\d{1,2}:\d{2}\s*\//, /\d+\s*\/\s*\d+\s*반\s*\d+\s*번\s*호\s*\d+\s*성\s*명/, /\d{4}년\s*\d{1,2}월\s*\d{1,2}일\s*\d+\s*\/\s*\d+/, /^\s*\d+\s*\/\s*\d+\s*$/, /본\s*증명서는|출력일|발급번호|위조.*확인|정부24|문서확인번호/, /^\s*학교생활(?:세부사항)?기록부/];
+const CHK_JUNK = [/\S+\/\s*\d{4}\.\d{2}\.\d{2}\s*\d{1,2}:\d{2}\s*\//, /\d+\s*\/\s*\d+\s*반\s*\d+\s*번\s*호\s*\d+\s*성\s*명/, /\d{4}년\s*\d{1,2}월\s*\d{1,2}일\s*\d+\s*\/\s*\d+/, /^\s*\d+\s*\/\s*\d+\s*$/, /본\s*증명서는|출력일|발급번호|위조.*확인|정부24|문서확인번호/, /^\s*학교생활(?:세부사항)?기록부/,
+  // 2026-12-15 사용자 '웅천고등학교라고 되어 있는 부분이 원래 들어가는 부분인지 · 기재내용이 아니라 컴퓨터에서 입력되는 값인지 확인': 나이스가 쪽마다 찍는 출력 정보(학교명/출력 일시/출력자, 발급 날짜, 쪽 번호)
+  /\d{4}\.\s?\d{1,2}\.\s?\d{1,2}\.?\s*\d{1,2}:\d{2}/, /^\s*[가-힣○]{1,12}\s?(?:여자\s?)?(?:고등학교|중학교)(?:장)?\s*(?:\d{4}\s*년\s*\d{1,2}\s*월\s*\d{1,2}\s*일.*)?$/, /^\s*\d{4}\s*년\s*\d{1,2}\s*월\s*\d{1,2}\s*일\s*$/, /(?:고등학교|중학교)(?:장)?\s*\d{4}\s*년\s*\d{1,2}\s*월\s*\d{1,2}\s*일/, /번\s*호\s*\d+\s*성\s*명\s*[가-힣○]/, /^\s*-\s*\d+\s*-\s*$/];
 const chkJunk = t => CHK_JUNK.some(re => re.test(t));
 function chkJoinParts(ps){ let s = "", end = null; for (const p of ps){ if (end !== null){ const gap = p.x - end; if (gap > (p.h||10)*0.25 && !/\s$/.test(s) && !/^\s/.test(p.s)) s += " "; } s += p.s; end = p.x + (p.w||0); } return s.replace(/\s+/g," ").trim(); }
 
@@ -4912,7 +4919,8 @@ async function chkPdfRows(buf){
   try{
     const rows = []; let chars = 0;
     for (let p=1; p<=pdf.numPages; p++){
-      const tc = await (await pdf.getPage(p)).getTextContent(), lines = [];
+      const pg = await pdf.getPage(p), tc = await pg.getTextContent(), lines = [];
+      let ph = 842; try{ ph = pg.getViewport({scale:1}).height || 842; }catch(e){}
       for (const it of tc.items){
         if (!it.str || !it.str.trim()) continue;
         const y = Math.round(it.transform[5]), x = it.transform[4];
@@ -4922,10 +4930,24 @@ async function chkPdfRows(buf){
         chars += it.str.replace(/\s/g,"").length;
       }
       lines.sort((a,b) => b.y - a.y);
-      for (const l of lines){ l.parts.sort((a,b) => a.x - b.x); rows.push({p, y:l.y, parts:l.parts, t:chkJoinParts(l.parts)}); }
+      for (const l of lines){ l.parts.sort((a,b) => a.x - b.x); rows.push({p, ph, y:l.y, parts:l.parts, t:chkJoinParts(l.parts)}); }
     }
+    chkMarkSys(rows);
     return {rows, chars, pages:pdf.numPages};
   } finally { try{ pdf.destroy(); }catch(e){} }
+}
+
+// 컴퓨터가 찍는 값 표시(r.sys): ① 출력 정보 꼴(CHK_JUNK) ② 쪽 위·아래 끝(10%)에서 여러 쪽에 같은 자리·같은 꼴(숫자만 다름)로 되풀이되는 줄(머리·꼬리).
+// 표 머리글(과목·세부능력 및 특기사항 등)은 이어지는 쪽에도 되풀이되지만 영역을 나누는 데 쓰므로 남김. 본문 읽기에서는 sys 줄을 빼고, 학생 나누기·이름 찾기는 그대로 씀
+const CHK_STRUCT = /세부능력|특기사항|과목|학년|영역|교과학습|창의적|행동특성|출결|수상|봉사|독서|자격|인적|학적|희망/;
+function chkMarkSys(rows){
+  const by = new Map();
+  for (const r of rows){ if (chkJunk(r.t)) { r.sys = true; continue; } const k = chkNz(r.t).replace(/\d+/g,"#"); if (!k || CHK_STRUCT.test(k)) continue; if (!by.has(k)) by.set(k, []); by.get(k).push(r); }
+  for (const rs of by.values()){
+    if (new Set(rs.map(r => r.p)).size < 2) continue;
+    for (const r of rs){ const h = r.ph || 842; if ((r.y < h*0.1 || r.y > h*0.9) && rs.some(x => x.p !== r.p && Math.abs(x.y - r.y) <= 4)) r.sys = true; }
+  }
+  return rows;
 }
 
 // 나이스 출력은 글자 수로 줄을 끊어 줄 끝 띄어쓰기가 사라짐 → 국어 규칙으로 붙일지 띄울지 정함(면접 도우미 lineGap)
@@ -5002,6 +5024,23 @@ function chkSubjLabel(t){
   return String(t).replace(/^\(?\d학기\)?/, "").replace(/\s+/g," ").trim().replace(/\s+([ⅠⅡⅢ])$/, "$1");
 }
 
+// 세특 칸이 한 칸에 '과목명: 내용'으로 이어 찍힌 꼴(나이스 학교생활기록부Ⅱ) → 과목마다 나눔(2026-12-15 사용자 '과목별 세특은 과목별 1500바이트를 체크')
+// 과목 이름은 생성기 과목 목록(SUBJECT_GROUPS)에 있거나 교과 낱말(SUBJECT_WORD)이 든 짧은 이름만('결론:' 같은 본문 속 쌍점은 안 나눔)
+const CHK_SUBJ_SET = (() => { const s = new Set(); try{ for (const g of SUBJECT_GROUPS) for (const x of (g.subjects||[])) s.add(chkNz(x).replace(/[ⅠⅡⅢ]$/,"")); }catch(e){} return s; })();
+function chkIsSubj(t){
+  const lab = chkSubjLabel(t); if (!lab) return "";
+  const z = chkNz(lab).replace(/[ⅠⅡⅢ]$/,"");
+  if (CHK_SUBJ_SET.has(z) || CHK_SUBJ_SET.has(z.replace(/[12]$/,""))) return lab;
+  if (z.length <= 12 && typeof SUBJECT_WORD !== "undefined" && SUBJECT_WORD.test(z) && !/(적|의|을|를|은|는|이|가|에|로|와|고|며|함|임|음)$/.test(z)) return lab;
+  return "";
+}
+const CHK_SUBJ_LINE = /^\s*(?:\(\s*[12]\s*학기\s*\)\s*)?([가-힣A-Za-zⅠⅡⅢ·ㆍ\s]{1,24}?)\s*[:：]\s*(.*)$/;
+function chkSplitSubj(lines){
+  const cells = [], pre = []; let cur = null;
+  for (const l of lines){ const m = String(l).match(CHK_SUBJ_LINE), lab = m ? chkIsSubj(m[1]) : ""; if (lab){ cur = {label:lab, lines:m[2] ? [m[2]] : []}; cells.push(cur); } else if (cur) cur.lines.push(l); else pre.push(l); }
+  return cells.length ? {cells, pre} : null;
+}
+
 // 나이스 학교생활기록부(PDF 줄 목록) → {name, others, schools, entries:[{grade, area, subject, text}]}
 function chkParseNeis(rows){
   const raw = rows.map(r => r.t).join("\n").normalize("NFC");
@@ -5016,6 +5055,7 @@ function chkParseNeis(rows){
   }
   for (const m of raw.replace(/(?<![가-힣])(?:[가-힣] ){2,}[가-힣](?![가-힣])/g, x => x.replace(/ /g,"")).matchAll(/([가-힣]{2,10}?)\s*(?:여자\s*)?(?:고등|중|초등)\s*학\s*교/g)){ const v = m[1].replace(/(국립|사립|공립|부설)/g,""); if (v.length>=2 && !CHK_SCH_SKIP.test(v)) schools.add(v); }
   if (name) others.delete(name);
+  rows = rows.filter(r => !r.sys && !chkJunk(r.t));   // 본문은 컴퓨터가 찍는 머리·꼬리(학교명/출력 일시/출력자·쪽 번호)를 뺀 줄로만
   // 영역 나누기(머리글 위치)
   const marks = [];
   rows.forEach((r, i) => { const z = chkNz(r.t); for (const [k, re] of CHK_HEADS) if (re.test(z) && z.length <= 30){ marks.push({k, i}); break; } });
@@ -5032,8 +5072,13 @@ function chkParseNeis(rows){
       const body = chunk.slice(si+1).filter(r => !/^(과목|세부능력및특기사항|과목세부능력및특기사항)$/.test(chkNz(r.t)));
       const thr = chkRightX(body);
       const cells = thr ? chkGeoCells(body, thr, t => chkSubjLabel(t)) : [];
-      if (cells.length) for (const c of cells){ const text = chkTidy(c.lines); if (text) entries.push({grade, area:"세특", subject:c.label, text}); }
-      else { const text = chkTidy(body.filter(r => chkHan(r.t) >= 6).map(r => r.t)); if (text) entries.push({grade, area:"세특", subject:"(과목 모름)", text}); }
+      const put = (subject, lines) => { const text = chkTidy(lines); if (text) entries.push({grade, area:"세특", subject, text}); };
+      if (cells.length) for (const c of cells){ const sp = chkSplitSubj(c.lines); if (sp && sp.cells.length > 1){ put(c.label, sp.pre); for (const x of sp.cells) put(x.label, x.lines); } else put(c.label, c.lines); }
+      else {
+        const sp = chkSplitSubj(body.map(r => r.t).filter(t => chkHan(t) || chkNz(t).length > 3));
+        if (sp){ put("(과목 모름)", sp.pre.filter(t => chkHan(t) >= 6)); for (const x of sp.cells) put(x.label, x.lines); }
+        else put("(과목 모름)", body.filter(r => chkHan(r.t) >= 6).map(r => r.t));
+      }
       chunk = [];
     };
     for (const r of gy){
@@ -5266,6 +5311,22 @@ function chkRender(){
   const root = $("#chkApp"); if (!root) return;
   const has = CK.docs.length > 0;
   root.replaceChildren(has ? ckWork() : ckHero());
+  ckAIRun();
+}
+// 왼쪽 'AI 연결' 탭 안 AI 2차 점검(점검기에서만, AI 연결 카드 바로 아래)
+const ckAITabOn = () => { const g = $("#geminiBox"); return !!g && !g.hidden; };
+function ckAIRun(){
+  const g = $("#geminiBox"); let box = $("#ckAIRun");
+  if (!g){ if (box) box.remove(); return; }
+  if (!box) box = el("section",{class:"card ck-airun", id:"ckAIRun", "data-sec":"ai", "data-app-only":"chk"});
+  if (box.previousElementSibling !== g) g.after(box);   // AI 연결 카드가 왼쪽 탭 틀로 옮겨진 뒤에도 바로 아래에
+  box.hidden = g.hidden;
+  const n = ckAllEntries().filter(x => ckIn(x.en) && !x.d.hold && x.en.text.trim()).length, done = ckAllEntries().filter(x => ckIn(x.en) && x.en.ai).length;
+  box.replaceChildren(...[
+    el("div",{class:"row ck-card-h"}, el("h2",{text:"AI 2차 점검"}), el("span",{class:"hint", text: CK.docs.length ? "고른 학년 "+n+"칸 · 마친 칸 "+done : "점검할 학생을 먼저 넣으세요"})),
+    el("p",{class:"hint", style:"margin:0 0 10px", text:"규칙으로 못 잡는 문맥 문제를 AI가 더 찾아요. 누를 때만 하고, 이름·학교·개인정보를 ○·*로 가린 글만 보내요. 위에 AI 키를 넣은 뒤 누르세요."}),
+    CK_AI ? el("div",{class:"ck-prog"}, el("i",{style:"width:"+Math.round(100*CK_AI.done/Math.max(1,CK_AI.total))+"%"}), el("span",{text:"AI 2차 점검 "+CK_AI.done+" / "+CK_AI.total+"칸"+(CK_AI.msg ? " · "+CK_AI.msg : "")})) : null,
+    el("div",{class:"row"}, ckBtn("ck-btn "+(CK_AI ? "line" : "primary"), "spark", CK_AI ? "AI 점검 멈추기" : "AI 2차 점검 시작", () => CK_AI ? CK_AI.abort() : chkAIAll(), CK.docs.length || CK_AI ? {} : {disabled:true}))].filter(Boolean));
 }
 
 // 첫 화면(2026-12-14 '두 탭의 형식도 통일'): 생성기처럼 ① 사용 전 꼭 읽어 주세요(#ckNotice) ② AI 연결(#geminiBox) ③ 이 작업 카드
@@ -5307,7 +5368,7 @@ function ckSafe(start){
         ? "주민등록번호·주소·전화·메일은 읽자마자 같은 길이의 *로 가리고, 가린 글로 이 컴퓨터 안에서 규칙 점검만 해요. "
         : "규칙 점검은 *로 가린 글로 이 컴퓨터 안에서 했어요. "),
       el("b",{text:"AI 점검은 선택이에요. "}),
-      document.createTextNode("AI가 연결되어 있어도 AI 2차 점검은 저절로 하지 않고 ‘AI 2차 점검’을 누를 때만 하며, 그때도 이름·학교까지 ○로 가린 글만 보내요.")));
+      document.createTextNode("AI가 연결되어 있어도 AI 2차 점검은 저절로 하지 않고 왼쪽 ‘AI 연결’에서 ‘AI 2차 점검 시작’을 누를 때만 하며, 그때도 이름·학교까지 ○로 가린 글만 보내요.")));
 }
 // AI 연결 상태(점검기에서는 키 상자를 접어 두고, 필요할 때만 펼침)
 const ckAIReady = () => mode==="claude" || (mode==="key" && !!(($("#apiKey")||{}).value||"").trim());
@@ -5325,16 +5386,17 @@ function ckWork(){
       ...all.map(g => el("button",{type:"button", class:"ck-chip"+(scope.includes(g)?" on":""), "aria-pressed":scope.includes(g)?"true":"false", onclick:() => { const s = new Set(ckScope()); s.has(g) ? s.delete(g) : s.add(g); if (!s.size) return chkToast("한 학년은 골라야 해요."); CK.grades = [...s].sort(); CK.gradesUser = true; chkSave(); chkRender(); }}, g+"학년", g===cur ? el("small",{text:" 올해"}) : el("small",{text:" 지난 학년"}))),
       all.length > 1 ? el("span",{class:"ck-scope-h", text:"지난 학년 기록은 필요할 때만 켜세요"}) : null),
     el("div",{class:"ck-bar-act"},
-      ckBtn("ck-btn line", "upload", "학생 더 넣기", () => chkPick(), {title:"생기부 PDF·엑셀·글 파일을 더 넣어 함께 점검해요. 화면 어디에 끌어다 놓아도 돼요."}),
-      ckBtn("ck-btn line", "spark", CK_AI ? "AI 점검 멈추기" : "AI 2차 점검", () => CK_AI ? CK_AI.abort() : chkAIAll(), {title:"규칙으로 못 잡는 문맥 문제를 AI가 더 찾아요. 이름·개인정보를 가린 글만 보내요."}),
+      // 2026-12-15 사용자 'AI 2차점검은 왼쪽에 탭이 있으므로 중복 제거': 단추는 왼쪽 'AI 연결' 탭(ckAIRun)으로. AI 연결 탭이 없는 화면(Claude 아티팩트)에서만 여기
+      ckAITabOn() ? null : ckBtn("ck-btn line", "spark", CK_AI ? "AI 점검 멈추기" : "AI 2차 점검", () => CK_AI ? CK_AI.abort() : chkAIAll(), {title:"규칙으로 못 잡는 문맥 문제를 AI가 더 찾아요. 이름·개인정보를 가린 글만 보내요."}),
       ckBtn("ck-btn primary", "out", "내보내기", () => chkExportBox())));
   const stats = el("div",{class:"ck-stats"},
     ckStat(ckStuN()+"명", "학생", ""), ckStat(ents.length+"칸", "점검한 칸", ""),
     ckStat(sum.err, "오류", "bad", "고칠 가능성이 높아요"), ckStat(sum.chk, "확인", "warn", "선생님 판단이 필요해요"),
     ckStat(clean+"칸", "깨끗한 칸", "good"), ckStat(sum.acc, "받은 고침", ""));
   const prog = CK_AI ? el("div",{class:"ck-prog"}, el("i",{style:"width:"+Math.round(100*CK_AI.done/Math.max(1,CK_AI.total))+"%"}), el("span",{text:"AI 2차 점검 "+CK_AI.done+" / "+CK_AI.total+"칸"+(CK_AI.msg ? " · "+CK_AI.msg : "")})) : null;
-  return el("section",{class:"card ck-main ck-work"}, ckCardHead("점검 결과", "학생 "+ckStuN()+"명"+(CK.docs.length > ckStuN() ? " + 확인 필요 "+(CK.docs.length-ckStuN())+"묶음" : "")+" · "+ents.length+"칸 · 2026 기재요령 기준"), bar, ckSafe(false), stats, prog, ckTable(),
+  return el("section",{class:"card ck-main ck-work"}, ckCardHead("점검 결과", "학생 "+ckStuN()+"명"+(CK.docs.length > ckStuN() ? " + 확인 필요 "+(CK.docs.length-ckStuN())+"묶음" : "")+" · "+ents.length+"칸 · 2026 기재요령 기준"), bar,
     // 점검 중에도 학생 더 넣기(사용자 2026-12-14 '점검할 때도 드래그앤드롭이나 첨부하기가 가능하게, 추가로 학생을 더 점검')
+    // 2026-12-15 사용자 '아래쪽에 있는 학생 더 넣기를 위로 올려서 합쳐': 위 막대 단추를 없애고 이 칸을 막대 바로 아래로
     el("div",{class:"ck-more", id:"ckDrop", onclick:e => { if (!e.target.closest("button")) chkPick(); }},   // 끌어다 놓는 칸(일반 칸) — 키보드는 안의 단추 세 개로(2026-12-15 재검수)
       el("span",{class:"ck-more-ic"}, ckIcon("upload", 24)),
       el("div",{class:"ck-more-t"}, el("b",{text:"학생 더 넣기 — 생기부 PDF·엑셀을 여기에 놓으세요"}), el("span",{text:"넣은 학생은 지금 목록에 더해져 함께 점검해요. 개인정보는 읽자마자 *로 가려요."}), el("span",{class:"ck-drop-s", id:"ckReadMsg"})),
@@ -5342,6 +5404,7 @@ function ckWork(){
         ckBtn("ck-btn line sm", "upload", "파일 고르기", () => chkPick()),
         ckBtn("ck-btn line sm", "paste", "글 붙여넣기", () => chkPasteBox()),
         ckBtn("ck-btn line sm", "pen", "생성기에서 가져오기", () => chkFromGen()))),
+    ckSafe(false), stats, prog, ckTable(),
     el("div",{class:"ck-foot"},
       el("span",{class:"ck-sp"}),
       ckBtn("ck-btn danger-ghost sm", "trash", "점검 자료 모두 지우기", () => confirmBox("점검기에 넣은 학생 "+ckStuN()+"명"+(CK.docs.length > ckStuN() ? "과 확인 필요 "+(CK.docs.length-ckStuN())+"묶음" : "")+"의 글과 점검 결과를 이 브라우저에서 지워요. 되돌릴 수 없어요.", "모두 지우기", () => { if (CK_AI) try{ CK_AI.abort(); }catch(e){} CK = {docs:[], grades:null, seq:CK.seq||1}; /* 칸 번호는 다시 쓰지 않음(옛 한글 파일이 다른 칸에 붙지 않게) */ chkSave(); chkRender(); chkToast("점검 자료를 지웠어요.", "good"); }))));
@@ -5741,7 +5804,7 @@ async function chkAIOne(en, single, signal){
   }
 }
 async function chkAIAll(){
-  if (!ckAIReady()){ ckAIGo(); return chkToast("AI 키가 없어 AI 2차 점검을 할 수 없어요. 위 ‘AI 연결’에 키를 넣어 주세요.", "bad"); }
+  if (!ckAIReady()){ ckAIGo(); return chkToast("AI 키가 없어 AI 2차 점검을 할 수 없어요. 왼쪽 ‘AI 연결’에서 키를 넣어 주세요.", "bad"); }
   const todo = ckAllEntries().filter(x => ckIn(x.en) && !x.en.ai && !x.d.hold && x.en.text.trim()).map(x => x.en);   // 확인 필요 쪽은 뺌
   if (!todo.length){ const left = ckAllEntries().filter(x => ckIn(x.en) && !x.en.ai && x.en.text.trim()).length; return left ? chkToast("AI로 점검할 칸이 없어요(‘확인 필요’ 쪽 "+left+"칸은 학생을 확인한 뒤 학생별 PDF로 다시 넣어 점검하세요).", "bad") : chkToast(ckAllEntries().some(x => ckIn(x.en) && x.en.ai) ? "고른 학년의 칸은 모두 AI 점검을 마쳤어요." : "AI로 점검할 칸이 없어요.", "good"); }
   const ctl = new AbortController();
