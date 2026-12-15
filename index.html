@@ -5114,6 +5114,11 @@ function chkTidy(lines){
 
 // 표 하나(왼쪽 칸 이름 · 오른쪽 칸 글)를 칸 단위로: 이름은 칸 세로 가운데에 찍히고, 칸은 문장 끝에서 끝남(parseChGeo 와 같은 방법)
 // rows: 이 표의 줄들. isLabel(text) → 칸 이름이면 정규화한 이름, 아니면 "". 결과 [{label, lines, p, y}]
+// 마침표 없이도 끝난 것으로 볼 끝말: ㅁ 받침 명사형(~함·~됨·~음·~도움…)이나 ~다·~요 (코덱스 23·29차)
+// 문장이 끝날 수 없는 끝말(조사·연결 어미) — 이어짐을 확인할 근거. 마침표·종결 어미가 없다는 것만으로는 옮기지 않음(코덱스 33차: '…수행하는 학생'처럼 명사로 끝난 평가)
+//   '과·의·을·고·서·면·해'처럼 명사 끝(결과·회의·마을·학교·문서·장면·이해)과 겹치는 것은 뺌
+const CHK_CONT_END = /(?:를|은|는|에서|에게|으로|으로서|으로써|하여|하고|하며|되어|되고|되며|하는|되는|었고|았고|였고|었으며|았으며|였으며|하면서|하였고|하였으며|해서|하게|및|등의|위해|통해|대해|대한|관한|위한|통한|있는|없는|같은)$/;
+function chkFinalEnd(s){ s = String(s).trim(); if (/[다요]$/.test(s)) return true; const k = s.charCodeAt(s.length-1) - 0xAC00; return k >= 0 && k < 11172 && k % 28 === 16; }
 function chkGeoCells(rows, thr, isLabel){
   const pages = new Map();
   for (const r of rows){ if (!pages.has(r.p)) pages.set(r.p, []); pages.get(r.p).push(r); }
@@ -5131,16 +5136,25 @@ function chkGeoCells(rows, thr, isLabel){
     T.sort((a,b) => b.y - a.y); L.sort((a,b) => b.y - a.y);
     if (!L.length){ if (cells.length) cells[cells.length-1].lines.push(...T.map(x => x.t)); continue; }
     let k = 0;
+    // 한 칸에서 lb 가 가져갈 줄 수와 그때의 어긋남(이름은 칸 세로 가운데에 찍힘)
+    const pick = (lb, next, rem) => {
+      if (!rem.length) return {take:0, sc:0};
+      if (!next) return {take:rem.length, sc:Math.abs((rem[0].y + rem[rem.length-1].y)/2 - lb.y)};
+      let best = -1, bestS = Infinity;
+      for (let j=0; j<rem.length && rem[j].y > next.y + 1; j++){ const sc = Math.abs((rem[0].y + rem[j].y)/2 - lb.y) + (/[.!?]$/.test(rem[j].t) ? 0 : 30); if (sc < bestS){ bestS = sc; best = j; } }
+      return {take:best + 1, sc:bestS};
+    };
+    // 2026-12-15 사용자 '2학년 행특이 946B': 앞 쪽에서 넘어온 앞 학년 칸의 끝 줄이 이 쪽 첫 이름(2학년) 칸에 붙던 문제.
+    //   앞 쪽에 칸이 있으면, 첫 이름보다 위에 있고 문장이 끝나는 줄까지를 앞 칸의 이어짐으로 보고, 첫 이름이 칸 가운데에 가장 잘 맞는 쪽을 고름
+    //   (코덱스 22차) 가운데 맞춤만으로는 옮기지 않음: 앞 칸이 문장 중간에서 끊겨 있을 때만, 그 문장이 끝나는 줄까지만 옮김
+    const prev = cells[cells.length-1], prevLast = prev ? String(prev.lines[prev.lines.length-1] || "").trim().replace(/\s*(?:\([^()]*\)|\[[^\[\]]*\]|<[^<>]*>|「[^「」]*」|『[^『』]*』)\s*$/, "").trim() : "";   // 끝의 괄호 보충 설명은 빼고 판단(코덱스 28차)
+    if (prev && T.length && prevLast && !/[)\]」』>]$/.test(prevLast) && !/[.!?]["'”’)\]」』]*$/.test(prevLast) && (CHK_CONT_END.test(prevLast) || !/(?:[함됨임짐]|다|요)$/.test(prevLast) && /^(?:을|를|의|에|에서|에게|께|으로|으로서|으로써|로서|로써|까지|부터|처럼|적인|적으로)(?=[\s.,·)]|$)/.test(T[0].t.trim()) || (!/(?:[함됨임짐]|다)$/.test(prevLast) && /^(?:이|가)\s+(?:돋보|뛰어나|우수|높|강하|강해|많|있|없|크|좋|되|생기|생겨|인상|두드러|남다르|탁월|풍부|깊|넓)[가-힣]*(?:며|고|여|서|임|함|음|됨|짐|다|게)(?=[\s.,]|$)/.test(T[0].t.trim())))){   // 다음 쪽 첫 줄이 문장 첫머리가 될 수 없는 조사·어미(을·를·의·하며…)로 시작하면 '마음'처럼 끝난 줄도 이어짐(코덱스 24차). 앞 줄이 ~함·~됨·~다로 끝났으면 조사 근거도 안 씀, '보다'는 부사, '하는·되어' 같은 말은 문장 첫머리일 수 있어 뺌, 은·는·과·와·이나·이란·란도 낱말일 수 있어 뺌(29~31차). '이·가'는 '이 학생은'처럼 문장 첫머리일 수 있어 '이 돋보이며'처럼 서술어가 바로 올 때만(25~26차)   // 마침표 없이 끝난 문장(~함·~됨·~다)은 이어짐 아님(코덱스 23차)
+      const q = T.findIndex(x => !CHK_CONT_END.test(x.t.trim())) + 1;   // 이어짐: 첫 줄부터, 끝이 '문장이 끝날 수 없는 말'인 줄이 이어지는 동안만, 그다음 한 줄까지(코덱스 34~36차: 근거 없는 줄은 옮기지 않음)
+      if (q > 0 && q < T.length && T[q-1].y > L[0].y && pick(L[0], L[1], T.slice(q)).sc + 4 < pick(L[0], L[1], T).sc){ prev.lines.push(...T.slice(0, q).map(x => x.t)); k = q; }
+    }
     for (let i=0; i<L.length; i++){
       const lb = L[i], next = L[i+1], rem = T.slice(k);
-      let take;
-      if (!next) take = rem.length;
-      else if (!rem.length) take = 0;
-      else {
-        let best = -1, bestS = Infinity;
-        for (let j=0; j<rem.length && rem[j].y > next.y + 1; j++){ const sc = Math.abs((rem[0].y + rem[j].y)/2 - lb.y) + (/[.!?]$/.test(rem[j].t) ? 0 : 30); if (sc < bestS){ bestS = sc; best = j; } }
-        take = best + 1;
-      }
+      const take = pick(lb, next, rem).take;
       cells.push({label:lb.label, lines:rem.slice(0, take).map(x => x.t), p:rs[0].p, y:lb.y});
       k += take;
     }
@@ -5532,7 +5546,7 @@ function ckHero(){
             el("li",{text:"점검은 키 없이 이 컴퓨터 안에서 규칙으로 해요. AI 2차 점검은 AI가 연결되어 있어도 저절로 하지 않고, 왼쪽 ‘AI 2차 점검’ 탭에서 누를 때만 해요(선택)."}),
             el("li",{text:"특기사항·종합의견 글을 점검해요. 출결·수상·자격증·봉사 시간 같은 표 칸은 점검하지 않아요."}),
             el("li",{text:"맞춤법은 자주 틀리는 표기만 바로 잡아요. 꼼꼼한 검사는 한글 파일로 받아 한글의 맞춤법 검사(F8)를 쓰세요."}),
-            el("li",{text:"점검이 끝나면 결과 엑셀, 고친 글 복사, 3차 대조·확인 점검표, 과목별 수정 요청서를 받을 수 있어요."})))))) ;
+            el("li",{text:"점검이 끝나면 결과 엑셀, 3차 대조·확인 점검표, 과목별 수정 요청(과목별 엑셀 묶음·출력)을 받을 수 있어요."})))))) ;
 }
 // 개인정보는 가린 채 점검 · AI 점검은 선택(사용자 2026-12-14: AI가 연결돼 있어도 AI 점검은 선택으로 남기고, 가린 채 점검한다고 안내)
 function ckSafe(start){
@@ -6202,7 +6216,7 @@ secSetup();
 { const _r = chkRender; chkRender = function(){ _r.apply(this, arguments); secNav(); }; }
 let CK_XCUT = 0;   // 엑셀 칸 한도로 자른 칸 수
 // ===================== 자동 점검기 · 내보내기 =====================
-// ⓪ 점검 결과 엑셀(.xlsx) ① 고친 글 복사(엑셀·나이스 붙여넣기용) ② 3차 대조·확인 점검표 ③ 과목별 수정 요청서 ④ 맞춤법 검사용 한글 파일(.hwpx) + 한글에서 고친 글 돌려 넣기
+// ⓪ 점검 결과 엑셀(.xlsx) + 고친 글 표로 복사 ① 3차 대조·확인 점검표 ② 과목별 수정 요청(과목별 엑셀 묶음·담임용 전체·출력) ③ 맞춤법 검사용 한글 파일(.hwpx) + 한글에서 고친 글 돌려 넣기
 
 function chkExportBox(){
   const ents = ckAllEntries().filter(x => ckIn(x.en) && !x.d.hold);   // 학생을 확인하지 못한 ‘확인 필요’ 쪽은 결과·요청서·점검표에서 뺌(화면에서만 확인)
@@ -6211,21 +6225,21 @@ function chkExportBox(){
   showModal(
     el("div",{class:"ck-ex-head"}, el("h2",{text:"내보내기"}), el("span",{class:"ck-muted", text:"고른 학년("+ckScope().map(g => g+"학년").join("·")+") · 학생 "+new Set(ents.map(x => x.d)).size+"명 · "+ents.length+"칸"})),
     el("div",{class:"ck-ex-grid"},
-      card("sheet", "점검 결과 엑셀", "요약·칸별 결과(원래 글·고친 글)·점검 항목 3장짜리 엑셀 파일이에요. 거르기가 켜져 있어 오류만, 과목만 골라 볼 수 있어요.",
-        ckBtn("ck-btn primary sm", "sheet", "엑셀로 받기 (.xlsx)", () => chkXlsx(ents))),
-      card("copy", "고친 글 복사", "받은 고침을 넣은 글을 학생·영역·과목 순서로 복사해요. 엑셀에 붙여넣으면 칸이 나뉘어요.",
-        ckBtn("ck-btn soft sm", "copy", "표로 복사", e => copyText(chkTSV(ents), e.currentTarget.querySelector("span"), "고친 글 "+ents.length+"칸을 복사했어요. 엑셀에 붙여넣으세요."))),
+      // 2026-12-15 사용자 '기능상 중복되는게 있는지 점검… 과목별 수정 요청서와 교과별 배포 엑셀을 합쳐': 6장 → 4장.
+      //   ‘고친 글 복사’는 점검 결과 엑셀의 칸별 결과와 같은 내용이라 이 카드의 둘째 단추로, 수정 요청서(출력)와 교과별 배포 엑셀은 한 카드로
+      card("sheet", "점검 결과 엑셀", "요약·칸별 결과(원래 글·고친 글)·점검 항목 3장짜리 엑셀 파일이에요. 거르기가 켜져 있어 오류만, 과목만 골라 볼 수 있어요. 고친 글만 바로 엑셀에 붙일 때는 ‘고친 글 표로 복사’를 쓰세요.",
+        ckBtn("ck-btn primary sm", "sheet", "엑셀로 받기 (.xlsx)", () => chkXlsx(ents)),
+        ckBtn("ck-btn soft sm", "copy", "고친 글 표로 복사", e => copyText(chkTSV(ents), e.currentTarget.querySelector("span"), "고친 글 "+ents.length+"칸을 복사했어요. 엑셀에 붙여넣으세요."))),
       card("print", "3차 대조·확인 점검표", "학생마다 칸별 분량·남은 문제·고친 곳과 확인란을 A4 가로로 뽑아요. 학기말 대조·확인 때 쓰세요.",
         ckBtn("ck-btn soft sm", "print", "출력하기", () => chkPrint("3차 대조·확인 점검표", chkCheckSheet(ents), true)),
         el("button",{type:"button", class:"ck-link", onclick:() => chkPrint("3차 대조·확인 점검표", chkCheckSheet(ents), true, true)}, "인쇄용 파일로 받기")),
-      card("send", "과목별 수정 요청서", "아직 고치지 않은 ‘오류·확인’을 과목·영역별로 모아요. 과목 선생님께 나눠 드릴 때 쓰세요.",
+      // 2026-12-15 사용자 '담임 교사 입장에서 여러 학생의 생기부를 넣었을 때, 점검 자료를 전부 엑셀로 받아서 교과별로 분류하여 배포':
+      // 학생 이름 포함 · 과목별 파일 묶음(.zip) + 담임은 전부(과목별 시트) · 오류·확인이 남은 학생만 · 과목별로 나눔. 출력(종이)도 같은 묶음으로
+      card("send", "과목별 수정 요청", "아직 고치지 않은 오류·확인이 있는 학생만 과목별로 나눠요. 묶음(.zip)에는 과목마다 엑셀 하나와 담임용 전체 엑셀이 들어 있어요. 과목 선생님은 ‘조치’ 칸에 고침/그대로를 적어 돌려주시면 돼요. 종이로 나눠 드릴 때는 ‘출력하기’.",
+        ckBtn("ck-btn primary sm", "sheet", "과목별 파일 묶음 (.zip)", () => chkDistZip(ents)),
+        ckBtn("ck-btn soft sm", "sheet", "담임용 전체 (.xlsx)", () => chkDistAll(ents)),
         ckBtn("ck-btn soft sm", "print", "출력하기", () => chkPrint("과목별 수정 요청서", chkRequest(ents), false)),
         el("button",{type:"button", class:"ck-link", onclick:() => chkPrint("과목별 수정 요청서", chkRequest(ents), false, true)}, "인쇄용 파일로 받기")),
-      // 2026-12-15 사용자 '담임 교사 입장에서 여러 학생의 생기부를 넣었을 때, 점검 자료를 전부 엑셀로 받아서 교과별로 분류하여 배포':
-      // 학생 이름 포함 · 과목별 파일 묶음(.zip) + 담임은 전부(과목별 시트) · 오류·확인이 남은 학생만 · 과목별로 나눔
-      card("send", "교과별 배포 엑셀", "아직 고치지 않은 오류·확인이 있는 학생만 과목별로 나눠요. 묶음(.zip)에는 과목마다 엑셀 하나와 담임용 전체 엑셀이 들어 있어요. 과목 선생님은 ‘조치’ 칸에 고침/그대로를 적어 돌려주시면 돼요.",
-        ckBtn("ck-btn primary sm", "sheet", "과목별 파일 묶음 (.zip)", () => chkDistZip(ents)),
-        ckBtn("ck-btn soft sm", "sheet", "담임용 전체 (.xlsx)", () => chkDistAll(ents))),
       card("hwp", "한글 맞춤법 검사", "한글 파일로 받아 한글에서 맞춤법 검사(F8)로 고친 뒤, 전체를 복사해 돌려 넣으면 바뀐 곳을 칸마다 보여 줘요.",
         ckBtn("ck-btn soft sm", "hwp", "한글 파일 받기", () => chkHwpx(ents)),
         ckBtn("ck-btn line sm", "paste", "고친 글 돌려 넣기", () => chkHwpBack()))),
@@ -6270,21 +6284,14 @@ function chkCheckSheet(ents){
 }
 function chkRequest(ents){
   const today = new Date().toLocaleDateString("ko-KR");
-  const groups = new Map();
-  for (const {d, en} of ckSort(ents)){
-    const left = ckItems(en).filter(x => x.state==="new" && x.lv!=="info");
-    if (!left.length) continue;
-    const k = en.area==="세특" ? (en.grade ? en.grade+"학년 " : "")+(en.subject||"과목 모름") : (en.grade ? en.grade+"학년 " : "")+CHK_LABEL[en.area];
-    if (!groups.has(k)) groups.set(k, []);
-    groups.get(k).push({d, en, left});
-  }
+  const groups = ckDistGroups(ents);   // 엑셀(교과별 파일)과 같은 묶음으로 — 종이와 파일의 과목 나눔이 달라지지 않게
   let h = '<div class="pr"><h1>생활기록부 과목별 수정 요청서</h1><p class="meta">'+ckH(today)+' · 자동 점검에서 아직 고치지 않은 ‘오류·확인’만 모았어요. 고칠지는 기재하신 선생님이 판단해 주세요.</p>';
   if (!groups.size) h += '<p>남은 오류·확인이 없어요.</p>';
   for (const [k, list] of groups){
-    h += '<div class="stu"><h2>'+ckH(k)+' — 학생 '+list.length+'명</h2><table><colgroup><col style="width:14%"><col style="width:8%"><col style="width:28%"><col style="width:22%"><col style="width:22%"><col style="width:6%"></colgroup><tr><th>학생</th><th>수준</th><th>해당 부분</th><th>고칠 점 · 고친 안</th><th>근거</th><th>완료</th></tr>';
+    h += '<div class="stu"><h2>'+ckH(k)+' — 학생 '+new Set(list.map(x => x.d)).size+'명 · '+list.length+'칸</h2><table><colgroup><col style="width:14%"><col style="width:8%"><col style="width:28%"><col style="width:22%"><col style="width:22%"><col style="width:6%"></colgroup><tr><th>학생</th><th>수준</th><th>해당 부분</th><th>고칠 점 · 고친 안</th><th>근거</th><th>완료</th></tr>';
     for (const {d, en, left} of list) left.forEach((x, i) => {
       const q = x.s >= 0 ? ckH(en.text.slice(Math.max(0,x.s-12), x.s))+'<b>'+ckH(en.text.slice(x.s, x.e))+'</b>'+ckH(en.text.slice(x.e, x.e+12)) : '(칸 전체)';
-      h += '<tr>'+(i===0 ? '<td rowspan="'+left.length+'">'+ckH(ckLabelOf(d))+'</td>' : '')+'<td class="c '+(x.lv==="err"?"bad":"warn")+'">'+CHK_LV[x.lv]+'</td><td class="q">'+q+'</td><td>'+ckH(x.label)+(x.rep!=null ? '<br>→ <ins>'+ckH(x.rep||"(지우기)")+'</ins>' : '')+'<br><span style="color:#555">'+ckH(x.why)+'</span></td><td>'+ckH(x.ref||"")+'</td><td class="c"><span class="box"></span></td></tr>';
+      h += '<tr>'+(i===0 ? '<td rowspan="'+left.length+'">'+ckH(ckLabelOf(d))+'<br><span style="color:#555">'+ckH(CHK_LABEL[en.area]+(en.subject ? ' · '+en.subject : ''))+'</span></td>' : '')+'<td class="c '+(x.lv==="err"?"bad":"warn")+'">'+CHK_LV[x.lv]+'</td><td class="q">'+q+'</td><td>'+ckH(x.label)+(x.rep!=null ? '<br>→ <ins>'+ckH(x.rep||"(지우기)")+'</ins>' : '')+'<br><span style="color:#555">'+ckH(x.why)+'</span></td><td>'+ckH(x.ref||"")+'</td><td class="c"><span class="box"></span></td></tr>';
     });
     h += '</table></div>';
   }
