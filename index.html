@@ -298,19 +298,6 @@ html[data-app="chk"] [data-app-only="gen"], html:not([data-app="chk"]) [data-app
 .app-switch button.on .as-ic{background:var(--accent-soft);color:var(--accent)}
 .app-switch b{display:block;font-size:1.02rem;line-height:1.3}
 .app-switch small{display:block;font-weight:500;font-size:.82rem;line-height:1.4;color:var(--muted)}
-/* 2026-12-15 사용자 '자동생성기, 자동점검기가 눈에 잘 안 들어와, 선택하는 탭이 눈에 잘 들어오게': 고른 탭은 진한 초록 바탕·흰 글씨, 안 고른 탭도 테두리·진한 글씨로 또렷하게 */
-.app-switch{gap:10px;padding:8px;background:var(--surface2);border:1px solid var(--line)}
-.app-switch button{min-height:72px;padding:12px 18px;border:2px solid color-mix(in srgb,var(--accent) 28%,var(--line));background:var(--surface);color:var(--fg)}
-.app-switch button b{font-size:1.18rem;font-weight:800;letter-spacing:-.01em}
-.app-switch button small{color:var(--muted);font-size:.86rem}
-.app-switch .as-ic{width:44px;height:44px;background:var(--accent-soft);color:var(--accent)}
-.app-switch button:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--fg)}
-.app-switch button.on,.app-switch button.on:hover{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 35%,transparent)}
-.app-switch button.on small{color:color-mix(in srgb,#fff 85%,transparent)}
-.app-switch button.on .as-ic{background:color-mix(in srgb,#fff 20%,transparent);color:#fff}
-.app-switch button.on::after{content:"사용 중";margin-left:auto;flex:none;padding:3px 10px;border-radius:999px;background:#fff;color:var(--accent);font-size:.8rem;font-weight:800}
-.app-switch button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
-@media (max-width:560px){.app-switch button{min-height:58px;padding:8px 10px}.app-switch button b{font-size:1.02rem}.app-switch button.on::after{display:none}}
 @media (max-width:560px){.app-switch button{min-height:56px;padding:8px 10px;gap:8px}.app-switch small{display:none}.app-switch .as-ic{width:34px;height:34px}}
 
 /* 탭을 바꿔도 머리가 옆으로 밀리지 않게(긴 생성기 화면만 스크롤 막대가 생겨 8px 밀렸음) */
@@ -4651,14 +4638,38 @@ const chkHideName = v => { v = chkNz(v); return v ? v[0] + "○".repeat(Math.max
 // 주민번호·외국인번호, 전화(국내·+82), 메일, 주소(도로명·지번·아파트 동·호), IP → 같은 길이 '*'. 읽을 때·직접 고칠 때·한글·AI 에서 돌아온 글 모두 여기를 거침
 const CHK_FW = s => String(s||"").replace(/[\uFF10-\uFF19\uFF0D\uFF0E\uFF0B]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));   // 전각 숫자·붙임표(길이 그대로)
 const chkStar = m => "*".repeat(m.length);   // 띄어쓰기까지 모두 *
+function chkMailHead(raw, r, starts){   // 메일 아이디 앞부분(kim . fake @… · kim .fake@… · .kim .fake@…)을 가리기 전 원문에서 찾아, 같은 길이로 가린 결과의 같은 자리를 *로(2026-12-15, 코덱스 4~9차). 메일 규칙이 실제로 찾은 시작 자리(starts)에서 뒤로 걸으며 띄운 점으로 이어진 영문 토막까지만 넓힘(한 자리당 최대 300자)
+  if (r.length !== raw.length) return r;
+  const T = c => /[\w.+-]/.test(c), S = c => c === " " || c === "\t", cut = [];
+  for (const e of starts){
+    const lim = Math.max(0, e - 300);
+    let p = e, start = e, linked = false;
+    while (p > lim){
+      let k = p; while (k > lim && S(raw[k-1])) k--;
+      let s = k; while (s > lim && T(raw[s-1])) s--;
+      if (s === k) break;
+      const tok = raw.slice(s, k);
+      if (/^\.+$/.test(tok)){ linked = true; p = s; continue; }   // 홀로 떨어진 점( . )은 잇는 고리
+      if (!linked && !(k < p && (raw[p] === "." || tok.endsWith(".")))) break;   // 띄운 점으로 이어졌을 때만
+      if (!/[A-Za-z]/.test(tok)) break;   // 넓히는 토막은 영문자가 있어야(코덱스 7·8차: 'pH 7 . fake@…'의 7, '7-주민번호…'는 그대로)
+      start = s; p = s; linked = false;
+    }
+    if (start < e) cut.push([start, e]);
+  }
+  if (!cut.length) return r;
+  const out = []; let at = 0;
+  for (const [a, b] of cut){ const a2 = Math.max(a, at); if (b <= a2) continue; out.push(r.slice(at, a2), "*".repeat(b - a2)); at = b; }
+  out.push(r.slice(at)); return out.join("");
+}
 function chkMaskPII(t){
   let x = CHK_FW(String(t||"").normalize("NFC").replace(/\r/g,""));
-  return x
+  const mailAt = [];   // 메일 규칙이 찾은 자리(가리기는 모두 같은 길이라 원문 자리와 같음)
+  return chkMailHead(x, x
     .replace(/(?<!\d)\d{2}[01]\d[0-3]\d\s?-?\s?[1-8][\d*]{6}(?!\d)/g, chkStar)
     .replace(/(생년월일|출생일|생일|생년)(\s*(?:[:：]|은|는|이|가|을|를)?\s*)(\d{2,4}\s*(?:년|[.\-/])\s*\d{1,2}\s*(?:월|[.\-/])\s*\d{1,2}\s*(?:일|\.)?)/g, (m, a, b, c) => a + b + chkStar(c))   // 생년월일(코덱스 재검수: '생년월일 2008년 3월 2일')
     .replace(/(생년월일|출생일|생일)(\s*(?:[:：]|은|는|이|가|을|를)?\s*)((?:19|20)\d{6}|\d{6})(?!\d)/g, (m, a, b, c) => a + b + chkStar(c))
     .replace(/(?<!\d)\d{4}\s*(?:년\s*\d{1,2}\s*월\s*\d{1,2}\s*일|[.\-/]\s*\d{1,2}\s*[.\-/]\s*\d{1,2}\.?)\s?생(?![가-힣])/g, chkStar)
-    .replace(/[\w.+-]+[ \t]*(?:@|\([ \t]*[Aa][Tt][ \t]*\)|\[[ \t]*[Aa][Tt][ \t]*\]|[ \t]골뱅이[ \t])[ \t]*[\w-]+(?:(?:\.|[ \t]+\.[ \t]*|\.[ \t]+(?=(?:com|net|org|kr|co|uk|edu|ac|go|or|ne|io|dev|me|info|gov|biz|jp)(?![A-Za-z]))|[ \t]*(?:\([ \t]*[Dd][Oo][Tt][ \t]*\)|\[[ \t]*[Dd][Oo][Tt][ \t]*\]|[ \t]점[ \t])[ \t]*)[A-Za-z0-9][\w-]*)+/g, chkStar)   // 메일: 점으로 이어진 도메인이 꼭 있어야 함('pH 7 @ 25 °C'는 그대로). 붙은 점 · 앞뒤로 띄운 점 · 점 뒤만 띄운 소문자 끝말(example. com) · (dot). '…com. Co-authored'의 Co 는 그대로(2026-12-15 재검수)
+    .replace(/[\w.+-]+[ \t]*(?:@|\([ \t]*[Aa][Tt][ \t]*\)|\[[ \t]*[Aa][Tt][ \t]*\]|[ \t]골뱅이[ \t])[ \t]*[\w-]+(?:(?:\.|[ \t]+\.[ \t]*|\.[ \t]+(?=(?:com|net|org|kr|co|uk|edu|ac|go|or|ne|io|dev|me|info|gov|biz|jp)(?![A-Za-z]))|[ \t]*(?:\([ \t]*[Dd][Oo][Tt][ \t]*\)|\[[ \t]*[Dd][Oo][Tt][ \t]*\]|[ \t]점[ \t])[ \t]*)[A-Za-z0-9][\w-]*)+/g, (m, ...a) => (mailAt.push(a[a.length-2]), chkStar(m)))   // 메일: 점으로 이어진 도메인이 꼭 있어야 함('pH 7 @ 25 °C'는 그대로). 붙은 점 · 앞뒤로 띄운 점 · 점 뒤만 띄운 소문자 끝말(example. com) · (dot). '…com. Co-authored'의 Co 는 그대로(2026-12-15 재검수). 찾은 자리는 mailAt에 적어 chkMailHead가 아이디 앞 띄운 점 토막까지 넓힘
     .replace(/(?<![\w-])\d{1,5}(?:-\d{1,4})?,?\s+(?:[A-Z][a-z]+[\s-])*(?:[A-Z][a-z]+-?(?:ro|gil|daero)|[A-Z][a-z]+\s+(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Lane|Ln|Way|Court|Ct|Place|Pl)\b)\.?(?:(?:,?[ \t]*|,?\s*(?=(?:[Aa]partment|APARTMENT|[Aa]pt|APT|[Ss]uite|SUITE|[Uu]nit|UNIT|#)\.?[ \t]*#?[ \t]*(?:[Nn][Oo]\.?[ \t]*)?(?:[A-Za-z]{0,2}\d|[A-Z]\b)))(?:\d+(?:beon)?-?gil|(?:[Aa]partment|APARTMENT|[Aa]pt|APT|[Ss]uite|SUITE|[Uu]nit|UNIT|#)\.?[ \t]*#?[ \t]*(?:[Nn][Oo]\.?[ \t]*)?(?:[A-Za-z]{0,2}\d\w*|[A-Z]\b)|[A-Z][a-z]+-(?:gu|si|gun|dong|eup|myeon|do)|[A-Z][a-z]+(?:\s[A-Z][a-z]+)?|\d{5}))*/g, chkStar)   // 영문 주소(123 Main St · 12 Sejong-daero, Jung-gu, Seoul)
     .replace(/(?<![\w-])\d{1,5}(?:-\d{1,4})?,?[ \t]+(?:(?:[A-Za-z]+[ \t-]){0,3}[A-Za-z]+-(?:[Rr][Oo]|[Gg][Ii][Ll]|[Dd][Aa][Ee][Rr][Oo])|[A-Za-z]+(?:daero|gil)|(?:[A-Z][A-Za-z]*[ \t-]){1,3}(?:[Ss]treet|STREET|[Ss]t|ST|[Aa]venue|AVENUE|[Aa]ve|AVE|[Rr]oad|ROAD|[Rr]d|RD|[Bb]oulevard|BOULEVARD|[Bb]lvd|BLVD|[Dd]rive|DRIVE|[Dd]r|DR|[Ll]ane|LANE|[Ll]n|LN))\b\.?(?:(?:,?[ \t]*|,?\s*(?=(?:[Aa]partment|APARTMENT|[Aa]pt|APT|[Ss]uite|SUITE|[Uu]nit|UNIT|#)\.?[ \t]*#?[ \t]*(?:[Nn][Oo]\.?[ \t]*)?(?:[A-Za-z]{0,2}\d|[A-Z]\b)))(?:\d+(?:beon)?-?gil|(?:[Aa]partment|APARTMENT|[Aa]pt|APT|[Ss]uite|SUITE|[Uu]nit|UNIT|#)\.?[ \t]*(?:[Nn][Oo]\.?[ \t]*)?\w+|[A-Za-z]+-(?:gu|si|gun|dong|eup|myeon|do|GU|SI|GUN|DONG|EUP|MYEON|DO)|\d{5}))*/g, chkStar)   // 대문자로만 쓴 영문 주소(123 MAIN ST)·소문자 도로명(45 sejong-daero) — 도로 이름(대문자로 시작)과 도로 종류가 함께 있을 때만('2026 road safety'는 그대로)
     .replace(/(?<![\w-])\d{1,5}(?:-\d{1,4})?,?[ \t]+(?:(?!(?:the|a|an|on|in|at|to|of|for|and|or|by|with|from|per|km|m|cm|mm|kg|g|times|minutes|hours|days|weeks|years|people|students)\b)[A-Za-z]+[ \t]){1,2}(?:street|avenue|road|boulevard)\b\.?(?:,?[ \t]*(?:apartment|apt|suite|unit|#)\.?[ \t]*(?:no\.?[ \t]*)?\w+)?/gi, chkStar)   // 소문자 주소(123 main street, apt 5B) — 번지 뒤 도로 이름(낱말 1~2개)+도로 종류. drive·lane 은 흔한 낱말이라 뺌('3 electric drive motors', '5 km on the road'는 그대로)
@@ -4673,7 +4684,7 @@ function chkMaskPII(t){
     .replace(/[가-힣]+(?:시|군|구)\s+[가-힣\d]+(?:로|길)\s*\d+(?:-\d+)?(?:\s*\d+동)?(?:\s*\d+호)?/g, chkStar)
     .replace(/[가-힣]+(?:동|읍|면|리)\s?\d+(?:-\d+)?\s?번지/g, chkStar)
     .replace(/(?<![가-힣])[가-힣]{2,8}\d{0,3}(?:대로|번길|로|길)\s*\d{1,4}(?:-\d{1,4})?(?:\s*\d+동)?(?:\s*\d+호)?(?![\d.%]|\s*[개명회번층차권년월일시분초점배곳가종])/g, chkStar)   // 시·군·구 없이 적은 도로명 주소
-    .replace(/(주\s?소|생년월일|주민\s?등록\s?번호)\s?[:：]\s?[^\n]{1,40}/g, (m, k) => k + chkStar(m.slice(k.length)));
+    .replace(/(주\s?소|생년월일|주민\s?등록\s?번호)\s?[:：]\s?[^\n]{1,40}/g, (m, k) => k + chkStar(m.slice(k.length))), mailAt)
 }
 
 // ---------- 문장 나누기(위치 그대로) ----------
@@ -4785,17 +4796,6 @@ const CHK_NO_QUOTE = (m, ctx, t) => !chkInBook(t, m.index);
   set("club", {lv:"chk", why:"학교스포츠클럽(정규교육과정 밖)은 동아리 칸에 클럽명만 쓰고 특기사항은 쓰지 않아요(고등학교에는 정규교육과정 안 학교스포츠클럽이 없음).", ref:"기재요령 p.78·84"});
   set("upper", {areas:null, ref:"기재요령 p.80 · 경남 학업성적관리 시행지침"});
   set("negmust", {re:/미흡|소극적|산만(?:함|하|한|해|했|스러)|불성실|게으|나태|뒤처|뒤떨어|학습\s*부진|미도달|기초\s*학력|분발이\s*필요/g, ref:"기재요령 p.158"});
-  // 2026-12-15 사용자 '미흡하다라고 적혀있지만 문맥적으로는 긍정적으로 쓴거 아닌가?': 같은 문장에 스스로 고치고 나아지는 모습(보완·개선·극복·향상·성장·발전·나아짐)이 함께 있으면
-  //   기재요령 p.158이 말하는 '성장 정도·발전 가능성이 보이게' 쓴 것이라 알리지 않음. 부정적인 말만 있는 문장은 그대로 '확인'.
-  andTest("negmust", (m, c, t) => {
-    // 부정 표현 '뒤'(같은 문장)에 실제로 나아진 결과·노력이 관찰되어 문장이 긍정으로 끝날 때만 예외(코덱스 17~19차).
-    //   개선 말 뒤에 부정·실패·대조(않·못·실패·여전히·으나·지만…)나 의향·발언(다고·겠다·약속…)이 오면 그대로 알림.
-    const end = t.slice(m.index).search(/[.\n]/), after = t.slice(m.index + m[0].length, end < 0 ? t.length : m.index + end).trim();
-    const g = after.search(/(?:보완|개선|극복|향상|성장|발전|나아)(?:하며|하고|하려|하여|해\s?나|해\s?가|하는|함|됨|되었|되어|되는|되고|시키|졌|짐|지는|지고)/);
-    if (g < 0 || g > 40) return true;
-    const tail = after.slice(g);
-    if (/않|못\s?(?:함|했|하|하였|됨)|실패|여전|아직|필요|요구|해야|되어야|돼야|바람|없|다고|겠다|말함|말했|약속|의지만|으나|지만|는데도|반면|미흡|부족|포기|척|시늉|흉내|그쳤|그침|그친/.test(tail)) return true;
-    return !/(?:보완|개선|극복|향상|성장|발전)(?:됨|되었|되어|함|하였|했|하며|하고)|나아(?:짐|졌)|관찰됨|관찰되었|돋보임|두드러짐/.test(tail); });   // 끝맺음 모양이 아니라 나아진 결과·관찰된 노력이 적혀 있어야 예외(코덱스 20차)
   set("compare", {ref:"기재요령 p.19(과장·부풀림 금지) · 참고"});
   const dateLv = (ctx) => ctx.area==="자율" ? "chk" : "info";
   set("date", {lvOf:dateLv, why:"나이스 방식은 날짜마다 마침표를 찍고, 기간은 붙임표(-)로 띄어쓰기 없이 써요(예: 2026.03.01.-2026.08.10.). 본교 최종 점검 안내의 임원 재임기간 규칙이에요. 재임기간 밖의 날짜는 칸이 모자라면 지워도 돼요.", ref:"기재요령 일러두기·p.83 · 본교 최종 점검 안내"});
@@ -5114,11 +5114,6 @@ function chkTidy(lines){
 
 // 표 하나(왼쪽 칸 이름 · 오른쪽 칸 글)를 칸 단위로: 이름은 칸 세로 가운데에 찍히고, 칸은 문장 끝에서 끝남(parseChGeo 와 같은 방법)
 // rows: 이 표의 줄들. isLabel(text) → 칸 이름이면 정규화한 이름, 아니면 "". 결과 [{label, lines, p, y}]
-// 마침표 없이도 끝난 것으로 볼 끝말: ㅁ 받침 명사형(~함·~됨·~음·~도움…)이나 ~다·~요 (코덱스 23·29차)
-// 문장이 끝날 수 없는 끝말(조사·연결 어미) — 이어짐을 확인할 근거. 마침표·종결 어미가 없다는 것만으로는 옮기지 않음(코덱스 33차: '…수행하는 학생'처럼 명사로 끝난 평가)
-//   '과·의·을·고·서·면·해'처럼 명사 끝(결과·회의·마을·학교·문서·장면·이해)과 겹치는 것은 뺌
-const CHK_CONT_END = /(?:를|은|는|에서|에게|으로|으로서|으로써|하여|하고|하며|되어|되고|되며|하는|되는|었고|았고|였고|었으며|았으며|였으며|하면서|하였고|하였으며|해서|하게|및|등의|위해|통해|대해|대한|관한|위한|통한|있는|없는|같은)$/;
-function chkFinalEnd(s){ s = String(s).trim(); if (/[다요]$/.test(s)) return true; const k = s.charCodeAt(s.length-1) - 0xAC00; return k >= 0 && k < 11172 && k % 28 === 16; }
 function chkGeoCells(rows, thr, isLabel){
   const pages = new Map();
   for (const r of rows){ if (!pages.has(r.p)) pages.set(r.p, []); pages.get(r.p).push(r); }
@@ -5136,25 +5131,16 @@ function chkGeoCells(rows, thr, isLabel){
     T.sort((a,b) => b.y - a.y); L.sort((a,b) => b.y - a.y);
     if (!L.length){ if (cells.length) cells[cells.length-1].lines.push(...T.map(x => x.t)); continue; }
     let k = 0;
-    // 한 칸에서 lb 가 가져갈 줄 수와 그때의 어긋남(이름은 칸 세로 가운데에 찍힘)
-    const pick = (lb, next, rem) => {
-      if (!rem.length) return {take:0, sc:0};
-      if (!next) return {take:rem.length, sc:Math.abs((rem[0].y + rem[rem.length-1].y)/2 - lb.y)};
-      let best = -1, bestS = Infinity;
-      for (let j=0; j<rem.length && rem[j].y > next.y + 1; j++){ const sc = Math.abs((rem[0].y + rem[j].y)/2 - lb.y) + (/[.!?]$/.test(rem[j].t) ? 0 : 30); if (sc < bestS){ bestS = sc; best = j; } }
-      return {take:best + 1, sc:bestS};
-    };
-    // 2026-12-15 사용자 '2학년 행특이 946B': 앞 쪽에서 넘어온 앞 학년 칸의 끝 줄이 이 쪽 첫 이름(2학년) 칸에 붙던 문제.
-    //   앞 쪽에 칸이 있으면, 첫 이름보다 위에 있고 문장이 끝나는 줄까지를 앞 칸의 이어짐으로 보고, 첫 이름이 칸 가운데에 가장 잘 맞는 쪽을 고름
-    //   (코덱스 22차) 가운데 맞춤만으로는 옮기지 않음: 앞 칸이 문장 중간에서 끊겨 있을 때만, 그 문장이 끝나는 줄까지만 옮김
-    const prev = cells[cells.length-1], prevLast = prev ? String(prev.lines[prev.lines.length-1] || "").trim().replace(/\s*(?:\([^()]*\)|\[[^\[\]]*\]|<[^<>]*>|「[^「」]*」|『[^『』]*』)\s*$/, "").trim() : "";   // 끝의 괄호 보충 설명은 빼고 판단(코덱스 28차)
-    if (prev && T.length && prevLast && !/[)\]」』>]$/.test(prevLast) && !/[.!?]["'”’)\]」』]*$/.test(prevLast) && (CHK_CONT_END.test(prevLast) || !/(?:[함됨임짐]|다|요)$/.test(prevLast) && /^(?:을|를|의|에|에서|에게|께|으로|으로서|으로써|로서|로써|까지|부터|처럼|적인|적으로)(?=[\s.,·)]|$)/.test(T[0].t.trim()) || (!/(?:[함됨임짐]|다)$/.test(prevLast) && /^(?:이|가)\s+(?:돋보|뛰어나|우수|높|강하|강해|많|있|없|크|좋|되|생기|생겨|인상|두드러|남다르|탁월|풍부|깊|넓)[가-힣]*(?:며|고|여|서|임|함|음|됨|짐|다|게)(?=[\s.,]|$)/.test(T[0].t.trim())))){   // 다음 쪽 첫 줄이 문장 첫머리가 될 수 없는 조사·어미(을·를·의·하며…)로 시작하면 '마음'처럼 끝난 줄도 이어짐(코덱스 24차). 앞 줄이 ~함·~됨·~다로 끝났으면 조사 근거도 안 씀, '보다'는 부사, '하는·되어' 같은 말은 문장 첫머리일 수 있어 뺌, 은·는·과·와·이나·이란·란도 낱말일 수 있어 뺌(29~31차). '이·가'는 '이 학생은'처럼 문장 첫머리일 수 있어 '이 돋보이며'처럼 서술어가 바로 올 때만(25~26차)   // 마침표 없이 끝난 문장(~함·~됨·~다)은 이어짐 아님(코덱스 23차)
-      const q = T.findIndex(x => !CHK_CONT_END.test(x.t.trim())) + 1;   // 이어짐: 첫 줄부터, 끝이 '문장이 끝날 수 없는 말'인 줄이 이어지는 동안만, 그다음 한 줄까지(코덱스 34~36차: 근거 없는 줄은 옮기지 않음)
-      if (q > 0 && q < T.length && T[q-1].y > L[0].y && pick(L[0], L[1], T.slice(q)).sc + 4 < pick(L[0], L[1], T).sc){ prev.lines.push(...T.slice(0, q).map(x => x.t)); k = q; }
-    }
     for (let i=0; i<L.length; i++){
       const lb = L[i], next = L[i+1], rem = T.slice(k);
-      const take = pick(lb, next, rem).take;
+      let take;
+      if (!next) take = rem.length;
+      else if (!rem.length) take = 0;
+      else {
+        let best = -1, bestS = Infinity;
+        for (let j=0; j<rem.length && rem[j].y > next.y + 1; j++){ const sc = Math.abs((rem[0].y + rem[j].y)/2 - lb.y) + (/[.!?]$/.test(rem[j].t) ? 0 : 30); if (sc < bestS){ bestS = sc; best = j; } }
+        take = best + 1;
+      }
       cells.push({label:lb.label, lines:rem.slice(0, take).map(x => x.t), p:rs[0].p, y:lb.y});
       k += take;
     }
@@ -5546,7 +5532,7 @@ function ckHero(){
             el("li",{text:"점검은 키 없이 이 컴퓨터 안에서 규칙으로 해요. AI 2차 점검은 AI가 연결되어 있어도 저절로 하지 않고, 왼쪽 ‘AI 2차 점검’ 탭에서 누를 때만 해요(선택)."}),
             el("li",{text:"특기사항·종합의견 글을 점검해요. 출결·수상·자격증·봉사 시간 같은 표 칸은 점검하지 않아요."}),
             el("li",{text:"맞춤법은 자주 틀리는 표기만 바로 잡아요. 꼼꼼한 검사는 한글 파일로 받아 한글의 맞춤법 검사(F8)를 쓰세요."}),
-            el("li",{text:"점검이 끝나면 결과 엑셀, 3차 대조·확인 점검표, 과목별 수정 요청(과목별 엑셀 묶음·출력)을 받을 수 있어요."})))))) ;
+            el("li",{text:"점검이 끝나면 결과 엑셀, 고친 글 복사, 3차 대조·확인 점검표, 과목별 수정 요청서를 받을 수 있어요."})))))) ;
 }
 // 개인정보는 가린 채 점검 · AI 점검은 선택(사용자 2026-12-14: AI가 연결돼 있어도 AI 점검은 선택으로 남기고, 가린 채 점검한다고 안내)
 function ckSafe(start){
@@ -6216,7 +6202,7 @@ secSetup();
 { const _r = chkRender; chkRender = function(){ _r.apply(this, arguments); secNav(); }; }
 let CK_XCUT = 0;   // 엑셀 칸 한도로 자른 칸 수
 // ===================== 자동 점검기 · 내보내기 =====================
-// ⓪ 점검 결과 엑셀(.xlsx) + 고친 글 표로 복사 ① 3차 대조·확인 점검표 ② 과목별 수정 요청(과목별 엑셀 묶음·담임용 전체·출력) ③ 맞춤법 검사용 한글 파일(.hwpx) + 한글에서 고친 글 돌려 넣기
+// ⓪ 점검 결과 엑셀(.xlsx) ① 고친 글 복사(엑셀·나이스 붙여넣기용) ② 3차 대조·확인 점검표 ③ 과목별 수정 요청서 ④ 맞춤법 검사용 한글 파일(.hwpx) + 한글에서 고친 글 돌려 넣기
 
 function chkExportBox(){
   const ents = ckAllEntries().filter(x => ckIn(x.en) && !x.d.hold);   // 학생을 확인하지 못한 ‘확인 필요’ 쪽은 결과·요청서·점검표에서 뺌(화면에서만 확인)
@@ -6225,25 +6211,20 @@ function chkExportBox(){
   showModal(
     el("div",{class:"ck-ex-head"}, el("h2",{text:"내보내기"}), el("span",{class:"ck-muted", text:"고른 학년("+ckScope().map(g => g+"학년").join("·")+") · 학생 "+new Set(ents.map(x => x.d)).size+"명 · "+ents.length+"칸"})),
     el("div",{class:"ck-ex-grid"},
-      // 2026-12-15 사용자 '기능상 중복되는게 있는지 점검… 과목별 수정 요청서와 교과별 배포 엑셀을 합쳐': 6장 → 4장.
-      //   ‘고친 글 복사’는 점검 결과 엑셀의 칸별 결과와 같은 내용이라 이 카드의 둘째 단추로, 수정 요청서(출력)와 교과별 배포 엑셀은 한 카드로
-      card("sheet", "점검 결과 엑셀", "요약·칸별 결과(원래 글·고친 글)·점검 항목 3장짜리 엑셀 파일이에요. 거르기가 켜져 있어 오류만, 과목만 골라 볼 수 있어요. 고친 글만 바로 엑셀에 붙일 때는 ‘고친 글 표로 복사’를 쓰세요.",
-        ckBtn("ck-btn primary sm", "sheet", "엑셀로 받기 (.xlsx)", () => chkXlsx(ents)),
-        ckBtn("ck-btn soft sm", "copy", "고친 글 표로 복사", e => copyText(chkTSV(ents), e.currentTarget.querySelector("span"), "고친 글 "+ents.length+"칸을 복사했어요. 엑셀에 붙여넣으세요."))),
+      card("sheet", "점검 결과 엑셀", "요약·칸별 결과(원래 글·고친 글)·점검 항목 3장짜리 엑셀 파일이에요. 거르기가 켜져 있어 오류만, 과목만 골라 볼 수 있어요.",
+        ckBtn("ck-btn primary sm", "sheet", "엑셀로 받기 (.xlsx)", () => chkXlsx(ents))),
+      card("copy", "고친 글 복사", "받은 고침을 넣은 글을 학생·영역·과목 순서로 복사해요. 엑셀에 붙여넣으면 칸이 나뉘어요.",
+        ckBtn("ck-btn soft sm", "copy", "표로 복사", e => copyText(chkTSV(ents), e.currentTarget.querySelector("span"), "고친 글 "+ents.length+"칸을 복사했어요. 엑셀에 붙여넣으세요."))),
       card("print", "3차 대조·확인 점검표", "학생마다 칸별 분량·남은 문제·고친 곳과 확인란을 A4 가로로 뽑아요. 학기말 대조·확인 때 쓰세요.",
         ckBtn("ck-btn soft sm", "print", "출력하기", () => chkPrint("3차 대조·확인 점검표", chkCheckSheet(ents), true)),
         el("button",{type:"button", class:"ck-link", onclick:() => chkPrint("3차 대조·확인 점검표", chkCheckSheet(ents), true, true)}, "인쇄용 파일로 받기")),
-      // 2026-12-15 사용자 '담임 교사 입장에서 여러 학생의 생기부를 넣었을 때, 점검 자료를 전부 엑셀로 받아서 교과별로 분류하여 배포':
-      // 학생 이름 포함 · 과목별 파일 묶음(.zip) + 담임은 전부(과목별 시트) · 오류·확인이 남은 학생만 · 과목별로 나눔. 출력(종이)도 같은 묶음으로
-      card("send", "과목별 수정 요청", "아직 고치지 않은 오류·확인이 있는 학생만 과목별로 나눠요. 묶음(.zip)에는 과목마다 엑셀 하나와 담임용 전체 엑셀이 들어 있어요. 과목 선생님은 ‘조치’ 칸에 고침/그대로를 적어 돌려주시면 돼요. 종이로 나눠 드릴 때는 ‘출력하기’.",
-        ckBtn("ck-btn primary sm", "sheet", "과목별 파일 묶음 (.zip)", () => chkDistZip(ents)),
-        ckBtn("ck-btn soft sm", "sheet", "담임용 전체 (.xlsx)", () => chkDistAll(ents)),
+      card("send", "과목별 수정 요청서", "아직 고치지 않은 ‘오류·확인’을 과목·영역별로 모아요. 과목 선생님께 나눠 드릴 때 쓰세요.",
         ckBtn("ck-btn soft sm", "print", "출력하기", () => chkPrint("과목별 수정 요청서", chkRequest(ents), false)),
         el("button",{type:"button", class:"ck-link", onclick:() => chkPrint("과목별 수정 요청서", chkRequest(ents), false, true)}, "인쇄용 파일로 받기")),
       card("hwp", "한글 맞춤법 검사", "한글 파일로 받아 한글에서 맞춤법 검사(F8)로 고친 뒤, 전체를 복사해 돌려 넣으면 바뀐 곳을 칸마다 보여 줘요.",
         ckBtn("ck-btn soft sm", "hwp", "한글 파일 받기", () => chkHwpx(ents)),
         ckBtn("ck-btn line sm", "paste", "고친 글 돌려 넣기", () => chkHwpBack()))),
-    el("p",{class:"hint", style:"margin:0", text:"출력물·파일에는 학생 이름이 나오고, 주민번호·주소·전화·메일은 *로 가린 채 나와요. 교과별 파일은 그 과목 선생님께만 보내고, 다 쓴 출력물은 파쇄해 주세요."}),
+    el("p",{class:"hint", style:"margin:0", text:"출력물·파일에는 학생 이름이 나오고, 주민번호·주소·전화·메일은 *로 가린 채 나와요. 다 쓴 출력물은 파쇄해 주세요."}),
     el("div",{class:"row", style:"justify-content:flex-end"}, el("button",{onclick:closeModal}, "닫기")));
 }
 const ckSort = list => list.slice().sort((a,b) => (CK.docs.indexOf(a.d)-CK.docs.indexOf(b.d)) || (a.en.grade-b.en.grade) || (CHK_AREAS.indexOf(a.en.area)-CHK_AREAS.indexOf(b.en.area)));
@@ -6284,14 +6265,21 @@ function chkCheckSheet(ents){
 }
 function chkRequest(ents){
   const today = new Date().toLocaleDateString("ko-KR");
-  const groups = ckDistGroups(ents);   // 엑셀(교과별 파일)과 같은 묶음으로 — 종이와 파일의 과목 나눔이 달라지지 않게
+  const groups = new Map();
+  for (const {d, en} of ckSort(ents)){
+    const left = ckItems(en).filter(x => x.state==="new" && x.lv!=="info");
+    if (!left.length) continue;
+    const k = en.area==="세특" ? (en.grade ? en.grade+"학년 " : "")+(en.subject||"과목 모름") : (en.grade ? en.grade+"학년 " : "")+CHK_LABEL[en.area];
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push({d, en, left});
+  }
   let h = '<div class="pr"><h1>생활기록부 과목별 수정 요청서</h1><p class="meta">'+ckH(today)+' · 자동 점검에서 아직 고치지 않은 ‘오류·확인’만 모았어요. 고칠지는 기재하신 선생님이 판단해 주세요.</p>';
   if (!groups.size) h += '<p>남은 오류·확인이 없어요.</p>';
   for (const [k, list] of groups){
-    h += '<div class="stu"><h2>'+ckH(k)+' — 학생 '+new Set(list.map(x => x.d)).size+'명 · '+list.length+'칸</h2><table><colgroup><col style="width:14%"><col style="width:8%"><col style="width:28%"><col style="width:22%"><col style="width:22%"><col style="width:6%"></colgroup><tr><th>학생</th><th>수준</th><th>해당 부분</th><th>고칠 점 · 고친 안</th><th>근거</th><th>완료</th></tr>';
+    h += '<div class="stu"><h2>'+ckH(k)+' — 학생 '+list.length+'명</h2><table><colgroup><col style="width:14%"><col style="width:8%"><col style="width:28%"><col style="width:22%"><col style="width:22%"><col style="width:6%"></colgroup><tr><th>학생</th><th>수준</th><th>해당 부분</th><th>고칠 점 · 고친 안</th><th>근거</th><th>완료</th></tr>';
     for (const {d, en, left} of list) left.forEach((x, i) => {
       const q = x.s >= 0 ? ckH(en.text.slice(Math.max(0,x.s-12), x.s))+'<b>'+ckH(en.text.slice(x.s, x.e))+'</b>'+ckH(en.text.slice(x.e, x.e+12)) : '(칸 전체)';
-      h += '<tr>'+(i===0 ? '<td rowspan="'+left.length+'">'+ckH(ckLabelOf(d))+'<br><span style="color:#555">'+ckH(CHK_LABEL[en.area]+(en.subject ? ' · '+en.subject : ''))+'</span></td>' : '')+'<td class="c '+(x.lv==="err"?"bad":"warn")+'">'+CHK_LV[x.lv]+'</td><td class="q">'+q+'</td><td>'+ckH(x.label)+(x.rep!=null ? '<br>→ <ins>'+ckH(x.rep||"(지우기)")+'</ins>' : '')+'<br><span style="color:#555">'+ckH(x.why)+'</span></td><td>'+ckH(x.ref||"")+'</td><td class="c"><span class="box"></span></td></tr>';
+      h += '<tr>'+(i===0 ? '<td rowspan="'+left.length+'">'+ckH(ckLabelOf(d))+'</td>' : '')+'<td class="c '+(x.lv==="err"?"bad":"warn")+'">'+CHK_LV[x.lv]+'</td><td class="q">'+q+'</td><td>'+ckH(x.label)+(x.rep!=null ? '<br>→ <ins>'+ckH(x.rep||"(지우기)")+'</ins>' : '')+'<br><span style="color:#555">'+ckH(x.why)+'</span></td><td>'+ckH(x.ref||"")+'</td><td class="c"><span class="box"></span></td></tr>';
     });
     h += '</table></div>';
   }
@@ -6439,8 +6427,8 @@ function chkXlsxBook(sheets){
     {name:"_rels/.rels", text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
     {name:"xl/workbook.xml", text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets>'
       +sheets.map((s,i) => '<sheet name="'+xmlEsc(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("")+'</sheets><definedNames>'
-      +sheets.map((s,i) => s.xml.includes("<autoFilter") ? '<definedName name="_xlnm._FilterDatabase" localSheetId="'+i+'" hidden="1">'+xmlEsc("'"+s.name.replace(/'/g,"''")+"'!")+s.xml.match(/<autoFilter ref="([^"]+)"/)[1].replace(/([A-Z]+)(\d+)/g,"$$$1$$$2")+'</definedName>' : '').join("")
-      +sheets.map((s,i) => '<definedName name="_xlnm.Print_Titles" localSheetId="'+i+'">'+xmlEsc("'"+s.name.replace(/'/g,"''")+"'!")+'$'+s.hdr+':$'+s.hdr+'</definedName>').join("")+'</definedNames></workbook>'},   // 여러 쪽으로 인쇄해도 머리줄 반복
+      +sheets.map((s,i) => s.xml.includes("<autoFilter") ? '<definedName name="_xlnm._FilterDatabase" localSheetId="'+i+'" hidden="1">\''+s.name+'\'!'+s.xml.match(/<autoFilter ref="([^"]+)"/)[1].replace(/([A-Z]+)(\d+)/g,"$$$1$$$2")+'</definedName>' : '').join("")
+      +sheets.map((s,i) => '<definedName name="_xlnm.Print_Titles" localSheetId="'+i+'">\''+s.name+'\'!$'+s.hdr+':$'+s.hdr+'</definedName>').join("")+'</definedNames></workbook>'},   // 여러 쪽으로 인쇄해도 머리줄 반복
     {name:"xl/_rels/workbook.xml.rels", text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((s,i) => '<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("")+'<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
     {name:"xl/styles.xml", text:styles},
     ...sheets.map((s,i) => ({name:"xl/worksheets/sheet"+(i+1)+".xml", text:s.xml})),
@@ -6490,91 +6478,6 @@ async function chkXlsx(ents){
   const r = await saveXlsx(fname, data);
   if (r==="saved" || r==="downloaded") chkToast("점검 결과 엑셀을 "+(r==="saved" ? "저장했어요" : "받았어요")+" · 학생 "+R.stu+"명 · "+R.n+"칸 · 점검 항목 "+R.m+"개(요약·칸별 결과·점검 항목 3장)."+(cut ? " 엑셀 칸 한도(32,767자)를 넘은 "+cut+"칸은 끝을 잘랐어요(‘잘림’ 표시)." : ""), cut ? "bad" : "good");
   else if (r==="failed" || r==="blocked") chkToast("이 화면에서는 파일 저장이 안 돼요. ‘표로 복사’를 써 주세요.", "bad");
-}
-// ── 교과별 배포(2026-12-15) ──
-// 묶음 이름: 세특은 '학년 과목'(공통과목 1·2는 한 과목), 창체·행특은 '학년 담임(창체·행특)'
-const CK_COMMON12 = /^(공통국어|공통수학|공통영어|한국사|통합사회|통합과학|과학탐구실험)\s?[12ⅠⅡ]$/;
-function ckDistKey(en){
-  const g = en.grade ? en.grade+"학년 " : "";
-  if (en.area !== "세특") return g+"담임(창체·행특)";
-  const s = String(en.subject||"").trim();
-  if (!s || /^\(과목 모름\)$|^확인 필요/.test(s)) return g+"과목 확인 필요";
-  // 공통과목 1·2만 한 과목으로(코덱스 14차: '생명과학·화학2' 같은 다른 과목 이름은 그대로)
-  const z = s.replace(/\s+/g,""), pair = z.match(/^(.+?)[1Ⅰ][·ㆍ・](.+?)[2Ⅱ]$/), m = pair && pair[1]===pair[2] ? (pair[1]+"1").match(CK_COMMON12) : z.match(CK_COMMON12);
-  return g+(m ? m[1] : s);
-}
-function ckDistGroups(ents){
-  const groups = new Map();
-  for (const {d, en} of ckSort(ents)){
-    const left = ckItems(en).filter(x => x.state==="new" && x.lv!=="info");
-    if (!left.length) continue;   // 오류·확인이 남은 칸만
-    const k = ckDistKey(en);
-    if (!groups.has(k)) groups.set(k, []);
-    groups.get(k).push({d, en, left});
-  }
-  // 학년 → 담임 묶음은 학년 끝, '과목 확인 필요'는 맨 끝
-  return new Map([...groups].sort((a, b) => { const r = k => (/과목 확인 필요/.test(k) ? 2 : /담임/.test(k) ? 1 : 0); return (parseInt(a[0])||9) - (parseInt(b[0])||9) || r(a[0]) - r(b[0]) || a[0].localeCompare(b[0], "ko"); }));
-}
-const CK_DIST_COLS = [["학생",18,"t"],["학년",6,"c"],["영역",10,"t"],["과목",13,"t"],["바이트",8,"n"],["최대",7,"n"],["등급",7,"c"],["점검 내용",18,"w"],["문제 부분",30,"w"],["바꿀 말",16,"w"],["이유",34,"w"],["근거",16,"w"],["원래 글",56,"w"],["고친 글(받은 고침 반영)",56,"w"],["조치(고침/그대로)",12,"c"],["교사 메모",22,"w"]];
-function ckDistRows(list){
-  const rows = [];
-  for (const {d, en, left} of list){
-    const fin = chkFinal(en), b = neisBytes(fin), max = CHK_MAX[en.area]||1500, base = en.orig != null ? en.orig : en.text;
-    const RK = {err:0, chk:1};
-    left.slice().sort((a, b2) => (RK[a.lv]-RK[b2.lv]) || ((a.s<0?-1:a.s)-(b2.s<0?-1:b2.s))).forEach((x, i) => {
-      const q = x.s >= 0 ? en.text.slice(Math.max(0, x.s-15), x.s)+"【"+en.text.slice(x.s, x.e)+"】"+en.text.slice(x.e, x.e+15) : "(칸 전체)";
-      rows.push({v:[ckLabelOf(d), en.grade ? en.grade+"학년" : "", CHK_LABEL[en.area], en.subject||"", i ? "" : b, i ? "" : max, CHK_LV[x.lv], x.label||"", q, x.rep==null ? "" : (x.rep || "(지움)"), x.why||"", x.ref||"", i ? "" : base, i ? "" : (fin !== base ? fin : "(같음)"), "", ""],
-                 k:[null,"c",null,null,!i && b>max ? "err" : null,null,x.lv==="err"?"err":"chk",null,"w","w","w","w","w","w","c","w"]});
-    });
-  }
-  return rows;
-}
-// 엑셀 시트 이름: 31자 이하, [ ] : * ? / \ 못 씀, 작은따옴표는 ’로(잘린 끝에 남지 않게 — 코덱스 16차), 겹치지 않게
-function ckSheetName(s, used){
-  let n = String(s).replace(/[\[\]:*?\/\\]/g, "·").replace(/'/g, "’").slice(0, 31) || "시트";
-  let k = 2, b = n; while (used.has(n.toLowerCase())){ const tail = " ("+k+++")"; n = b.slice(0, 31-tail.length)+tail; }   // 엑셀은 대소문자 안 가림(코덱스 15차)
-  used.add(n.toLowerCase()); return n;
-}
-const ckFileName = s => String(s).replace(/[\\\/:*?"<>|]/g, "·").replace(/\s+/g, "_").slice(0, 80);
-function ckDistBook(groups){   // 담임용: 요약 + 과목마다 시트
-  const when = new Date().toLocaleString("ko-KR"), used = new Set(), sheets = [];
-  const sum = [...groups].map(([k, list]) => { const e = list.reduce((a, x) => a + x.left.filter(y => y.lv==="err").length, 0), c = list.reduce((a, x) => a + x.left.filter(y => y.lv==="chk").length, 0);
-    return {v:[k, new Set(list.map(x => x.d)).size, list.length, e, c, ""], k:[null,null,null,e?"err":null,c?"chk":null,"w"]}; });
-  sheets.push(chkXlsxSheet(ckSheetName("요약", used), [["과목(묶음)",26,"t"],["학생 수",9,"n"],["칸 수",8,"n"],["남은 오류",10,"n"],["남은 확인",10,"n"],["받는 선생님",18,"w"]], sum, {title:"교과별 배포 요약 · "+when+" · 오류·확인이 남은 학생만 · 최종 판단은 기재 교사", first:true}));
-  for (const [k, list] of groups) sheets.push(chkXlsxSheet(ckSheetName(k, used), CK_DIST_COLS, ckDistRows(list), {title:k+" · 수정 요청 · "+when+" · 조치 칸에 고침/그대로를 적어 주세요"}));
-  return chkXlsxBook(sheets);
-}
-function ckDistOne(k, list){
-  const when = new Date().toLocaleString("ko-KR");
-  return chkXlsxBook([chkXlsxSheet(ckSheetName(k, new Set()), CK_DIST_COLS, ckDistRows(list), {title:k+" · 생기부 수정 요청 · "+when+" · 학생 "+new Set(list.map(x => x.d)).size+"명 · 조치 칸에 고침/그대로를 적어 주세요(최종 판단은 기재 교사)", first:true})]);
-}
-async function ckSaveBin(fname, data, type){
-  if (downloadsApi){ try{ await downloadsApi.save({filename:fname, data}); return "saved"; } catch(e){ return e.code==="declined" ? "declined" : "failed"; } }
-  try{ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], {type})); a.download = fname; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); return "downloaded"; }
-  catch(e){ return "blocked"; }
-}
-const ckStamp = () => { const d = new Date(); return d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0"); };
-async function chkDistAll(ents){
-  const groups = ckDistGroups(ents);
-  if (!groups.size) return chkToast("오류·확인이 남은 학생이 없어요. 나눠 보낼 것이 없어요.", "good");
-  let data; CK_XCUT = 0;
-  try{ data = ckDistBook(groups); } catch(e){ return chkToast("엑셀 파일을 만들지 못했어요. ‘표로 복사’를 써 주세요.", "bad"); }
-  const cut = CK_XCUT, r = await ckSaveBin("생기부_교과별배포_담임용_"+ckStamp()+".xlsx", data, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-  if (r==="saved" || r==="downloaded") chkToast("담임용 전체 엑셀을 받았어요 · 과목 "+groups.size+"개 시트 + 요약."+(cut ? " 엑셀 칸 한도를 넘은 "+cut+"칸은 끝을 잘랐어요." : ""), cut ? "bad" : "good");
-  else if (r!=="declined") chkToast("이 화면에서는 파일 저장이 안 돼요. ‘표로 복사’를 써 주세요.", "bad");
-}
-async function chkDistZip(ents){
-  const groups = ckDistGroups(ents);
-  if (!groups.size) return chkToast("오류·확인이 남은 학생이 없어요. 나눠 보낼 것이 없어요.", "good");
-  let zip; CK_XCUT = 0;
-  try{
-    const files = [{name:"00_담임용_전체.xlsx", data:ckDistBook(groups)}], seen = new Set();
-    let i = 1; for (const [k, list] of groups){ let n = String(i++).padStart(2,"0")+"_"+ckFileName(k); while (seen.has(n.toLowerCase())) n += "_"; seen.add(n.toLowerCase()); files.push({name:n+".xlsx", data:ckDistOne(k, list)}); }
-    zip = zipStore(files);
-  } catch(e){ return chkToast("묶음 파일을 만들지 못했어요. ‘담임용 전체’를 받아 주세요.", "bad"); }
-  const cut = CK_XCUT, r = await ckSaveBin("생기부_교과별배포_"+ckStamp()+"_"+ckScope().join("·")+"학년.zip", zip, "application/zip");
-  if (r==="saved" || r==="downloaded") chkToast("과목별 파일 묶음을 받았어요 · 과목 "+groups.size+"개 + 담임용 전체. 압축을 풀어 과목 파일을 그 과목 선생님께만 보내세요."+(cut ? " 엑셀 칸 한도를 넘은 "+cut+"칸은 끝을 잘랐어요." : ""), cut ? "bad" : "good");
-  else if (r!=="declined") chkToast("이 화면에서는 파일 저장이 안 돼요. ‘담임용 전체’를 받아 보세요.", "bad");
 }
 // ▲점검기 JS▲
 </script>
