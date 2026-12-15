@@ -52,8 +52,8 @@ details.card>summary{cursor:pointer;font-weight:700;list-style:none;display:flex
 details.card>summary::-webkit-details-marker{display:none}
 details.card>summary::after{content:"펼치기";font-size:.8rem;color:var(--muted);font-weight:500}
 details.card[open]>summary::after{content:"접기"}
-.notice-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,720px),1fr));column-gap:28px;margin-top:8px}
-/* 2026-12-15 사용자 '만들 때 조심할 점도 한 줄 목록으로 보이게 · 컴퓨터 폭에 따라서 조정': 한 항목 = 한 줄(왼쪽 제목, 오른쪽 설명). 넓은 화면은 2열, 좁으면 제목 위·설명 아래 */
+.notice-grid{display:grid;grid-template-columns:minmax(0,1fr);margin-top:8px}   /* 2026-12-15 사용자: 넓은 화면에서도 1열 */
+/* 2026-12-15 사용자 '만들 때 조심할 점도 한 줄 목록으로 보이게 · 컴퓨터 폭에 따라서 조정': 한 항목 = 한 줄(왼쪽 제목, 오른쪽 설명). 넓은 화면도 1열, 좁으면 제목 위·설명 아래 */
 .notice-grid>.notice{position:relative;padding:9px 6px 9px calc(15em + 30px);border-left:0;border-bottom:1px solid var(--line);line-height:1.6;min-height:2.6em}
 .notice-grid>.notice::before{content:"";position:absolute;left:0;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
 .notice-grid>.notice.warn::before{background:var(--warn)} .notice-grid>.notice.bad::before{background:var(--bad)}
