@@ -618,6 +618,12 @@ html.ck-drag[data-app="chk"] body::after{content:"여기에 놓으면 점검 목
 .ck-aiprev pre{margin:6px 0 0;white-space:pre-wrap;word-break:break-all;max-height:180px;overflow:auto;font:inherit;font-size:.88rem}
 .ck-aiprevs{max-height:55vh;overflow:auto}
 @media (min-width:1280px){.wrap{max-width:none;width:100%}.modal.wide{max-width:min(1500px,calc(100vw - 64px))}}
+/* 2026-12-15 사용자 '폭을 맞추면 2줄이 1줄로, 글자가 한두 개 내려와 있는 것은 폭을 맞춰서 올려': 한 글자·한 낱말만 다음 줄로 떨어지지 않게 */
+body{text-wrap:pretty;word-break:keep-all;overflow-wrap:break-word}
+.wrap :is(h1,h2,h3,h4,b,strong){text-wrap:balance}
+@media (min-width:1000px){.rule-t tbody th{width:12.5em}.rule-t .rr{width:19em}}
+.ck-legend{white-space:nowrap}
+@media (min-width:1500px){.ck-entry{grid-template-columns:minmax(0,1fr) minmax(360px,1fr)}}
 /* ▲점검기 CSS▲ */
 </style>
 </head>
@@ -5922,12 +5928,12 @@ async function chkAIOne(en, single, signal){
 // AI 로 실제 보내는 글(가린 글) 미리 보기 — 한 칸·일괄 모두 이 창을 거침
 function ckAIIds(){ const allN = [], allS = []; for (const x of CK.docs){ allN.push(x.name||"", ...(x.names||[]), ...(x.others||[])); allS.push(...(x.schools||[])); } return {names:[...new Set(allN.filter(Boolean))], schools:[...new Set(allS.filter(Boolean))]}; }
 function ckAIPreview(list, go){
-  const ids = ckAIIds(), show = list;   // 모든 칸을 보여 줌(코덱스 3차: 보지 못한 칸이 나가지 않게)
+  const ids = ckAIIds(), show = list, snap = list.map(en => en.area+"|"+en.subject+"|"+en.grade+"|"+en.text);   // 모든 칸을 보여 줌(코덱스 3차: 보지 못한 칸이 나가지 않게)
   setModalWide(true);
   showModal(el("h2",{text:"AI로 보낼 글 확인"}),
     el("p",{class:"hint", style:"margin:0", text:"아래가 실제로 보내는 글 "+list.length+"칸 전부예요(내려 보며 확인). 이름·학교는 ○, 주민번호·주소·전화·메일·생년월일은 *로 가렸어요. 호칭 없이 쓴 낯선 이름처럼 가려지지 않은 정보가 보이면 취소하고 교정지에서 고친 뒤 보내세요."}),
     el("div",{class:"ck-aiprevs"}, ...show.map(en => el("div",{class:"ck-aiprev"}, el("b",{text:(en.subject || CHK_LABEL[en.area])+" · "+en.grade+"학년"}), el("pre",{text:chkMaskAI(en.text, ids)})))),
-    el("div",{class:"row", style:"justify-content:flex-end"}, el("button",{onclick:closeModal}, "취소"), el("button",{class:"primary", onclick:() => { for (const en of list){ en._aiOk = en.area+"|"+en.subject+"|"+en.grade+"|"+en.text; en._aiIds = ids; } closeModal(); go(); }}, list.length > 1 ? list.length+"칸 보내기" : "보내기")));
+    el("div",{class:"row", style:"justify-content:flex-end"}, el("button",{onclick:closeModal}, "취소"), el("button",{class:"primary", onclick:() => { list.forEach((en, i) => { en._aiOk = snap[i]; en._aiIds = ids; }); closeModal(); go(); }}, list.length > 1 ? list.length+"칸 보내기" : "보내기")));
 }
 async function chkAIAll(go){
   if (!ckAIReady()){ if (ckAITabOn()) ckAIGo(); return chkToast(ckAITabOn() ? "AI 키가 없어 AI 2차 점검을 할 수 없어요. 왼쪽 ‘AI 2차 점검’ 탭에서 키를 넣어 주세요." : "이 화면에서는 AI 2차 점검을 쓸 수 없어요. 규칙 점검 결과를 쓰세요.", "bad"); }
