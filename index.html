@@ -5082,11 +5082,10 @@ function chkLineGap(p, l){
 // 나이스 교과 묶음 표 제목: 정해진 묶음 이름만으로 된 '<…>'(코덱스 10차: '<공통 목표>' 같은 본문은 그대로)
 const CHK_GROUP_TOK = String.raw`(?:체육\s*[·ㆍ・]\s*예술|과학\s*탐구\s*실험|교양|진로\s*선택(?:\s*과목)?|전문\s*교과\s*[ⅠⅡ]?|기술\s*[·ㆍ・]\s*가정|제2외국어|한문|체육|예술)`;
 const CHK_GROUP_HEAD = new RegExp(String.raw`^<\s*${CHK_GROUP_TOK}(?:\s*[\/·ㆍ・]\s*${CHK_GROUP_TOK})*\s*>$`);
-const CHK_GROUP_TAIL = new RegExp(String.raw`\s*<\s*${CHK_GROUP_TOK}(?:\s*\/\s*${CHK_GROUP_TOK})+\s*>\s*$`);   // 칸 끝은 '/'로 묶음이 둘 이상 이어진 나이스 표 제목 꼴일 때만(코덱스 11차: '<체육·예술>' 단독은 그대로)
 function chkTidy(lines){
   let s = "";
   for (let l of lines){ l = String(l).trim(); if (!l) continue; s = s ? s + (/[.!?]["'”’)\]」』]*$/.test(s) ? " " : chkLineGap(s, l)) + l : l; }
-  return s.replace(/\s+/g," ").trim().replace(CHK_GROUP_TAIL, "").trim();   // 칸 끝에 붙은 교과 묶음 표 제목(<체육·예술 / 과학탐구실험>)은 본문이 아님
+  return s.replace(/\s+/g," ").trim();
 }
 
 // 표 하나(왼쪽 칸 이름 · 오른쪽 칸 글)를 칸 단위로: 이름은 칸 세로 가운데에 찍히고, 칸은 문장 끝에서 끝남(parseChGeo 와 같은 방법)
@@ -5211,10 +5210,14 @@ function chkParseNeis(rows){
     for (const r of gy){
       const gm = chkNz(r.t).match(/^\[([1-3])학년\]$/);
       if (gm){ flush(); grade = +gm[1]; continue; }
-      if (CHK_GROUP_HEAD.test(String(r.t).trim().replace(/\s+/g," "))){ const gi = gy.indexOf(r); if (gy.slice(gi+1, gi+4).some(x => /^학기교과(?:군)?과목/.test(chkNz(x.t)))){ flush(); continue; } }   // 교과 묶음 표 제목(뒤에 성적 표 머리글이 올 때만) = 표가 바뀌는 곳
+      // 교과 묶음 표 제목(<체육·예술 / 과학탐구실험>): 정해진 묶음 이름만으로 된 줄(두 줄로 꺾였으면 이어 봄)이고, 바로 뒤에 성적 표 머리글('학기 교과 과목 학점/단위수 …')이 올 때만 = 표가 바뀌는 곳(코덱스 12차)
+      { const gi = gy.indexOf(r), t0 = String(r.t).trim(), t1 = gy[gi+1] ? String(gy[gi+1].t).trim() : "";
+        const two = /^</.test(t0) && !/>/.test(t0) && /^[^<]*>$/.test(t1), head = (two ? t0 + " " + t1 : t0).replace(/\s+/g," ");
+        const nx = gy.slice(gi + (two ? 2 : 1), gi + (two ? 5 : 4));
+        if (CHK_GROUP_HEAD.test(head) && nx.some(x => /^학기교과(?:군)?과목(?:학점|단위수)/.test(chkNz(x.t)))){ flush(); if (two) gy.splice(gi+1, 1); continue; } }
       chunk.push(r);
       // 한 학년 안에 '세부능력 및 특기사항' 표가 여러 번(일반·진로선택·체육예술) — 다음 성적 표가 나오면 끊음
-      if (/^(학기교과과목|학기교과과목단위수|학기교과과목학점)/.test(chkNz(r.t)) && chunk.some(x => /세부능력및특기사항/.test(chkNz(x.t)))){ const last = chunk.pop(); flush(); chunk.push(last); }
+      if (/^학기교과(?:군)?과목(?:$|학점|단위수|성취도)/.test(chkNz(r.t)) && chunk.some(x => /세부능력및특기사항/.test(chkNz(x.t)))){ const last = chunk.pop(); flush(); chunk.push(last); }
     }
     flush();
   }
