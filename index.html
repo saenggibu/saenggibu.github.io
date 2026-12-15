@@ -52,7 +52,15 @@ details.card>summary{cursor:pointer;font-weight:700;list-style:none;display:flex
 details.card>summary::-webkit-details-marker{display:none}
 details.card>summary::after{content:"펼치기";font-size:.8rem;color:var(--muted);font-weight:500}
 details.card[open]>summary::after{content:"접기"}
-.notice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:12px}
+.notice-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,720px),1fr));column-gap:28px;margin-top:8px}
+/* 2026-12-15 사용자 '만들 때 조심할 점도 한 줄 목록으로 보이게 · 컴퓨터 폭에 따라서 조정': 한 항목 = 한 줄(왼쪽 제목, 오른쪽 설명). 넓은 화면은 2열, 좁으면 제목 위·설명 아래 */
+.notice-grid>.notice{position:relative;padding:9px 6px 9px calc(15em + 30px);border-left:0;border-bottom:1px solid var(--line);line-height:1.6;min-height:2.6em}
+.notice-grid>.notice::before{content:"";position:absolute;left:0;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.notice-grid>.notice.warn::before{background:var(--warn)} .notice-grid>.notice.bad::before{background:var(--bad)}
+.notice-grid>.notice>b:first-child{position:absolute;left:18px;top:9px;width:15em;margin:0}
+.notice-grid>.notice .limits{max-width:560px;margin:2px 0}
+.notice-grid>.notice.warn,.notice-grid>.notice.bad{border-color:var(--line)}
+@media (max-width:720px){.notice-grid>.notice{padding-left:18px}.notice-grid>.notice>b:first-child{position:static;width:auto;margin-bottom:2px}}
 .notice{border-left:3px solid var(--accent);padding:2px 0 2px 12px;font-size:.88rem}
 .notice.warn{border-color:var(--warn)} .notice.bad{border-color:var(--bad)}
 .notice b{display:block;margin-bottom:2px}
@@ -624,6 +632,8 @@ body{text-wrap:pretty;word-break:keep-all;overflow-wrap:break-word}
 @media (min-width:1000px){.rule-t tbody th{width:12.5em}.rule-t .rr{width:19em}}
 .ck-legend{white-space:nowrap}
 @media (min-width:1500px){.ck-entry{grid-template-columns:minmax(0,1fr) minmax(360px,1fr)}}
+.ck-airun>.ck-aidrop{flex:1 1 100%;margin:4px 0 0;background:var(--surface)}
+.ck-aidrop .ck-readmsg:empty{display:none}
 /* ▲점검기 CSS▲ */
 </style>
 </head>
@@ -5438,11 +5448,21 @@ function ckAIRun(){
     box._prog = el("div",{class:"ck-prog", role:"progressbar", "aria-label":"AI 2차 점검 진행", "aria-valuemin":"0"}, box._bar, box._pt);
     box._live = el("span",{class:"sr-only", "aria-live":"polite"});
     box._btn = ckBtn("ck-btn primary", "spark", "AI 2차 점검 시작", () => CK_AI ? CK_AI.abort() : chkAIAll());
-    box.append(el("div",{class:"ck-airun-t"}, el("b",{text:"AI 2차 점검"}), box._t), box._prog, box._btn, box._live);
+    // 2026-12-15 사용자 '2차 점검에서 1차와 마찬가지로 학생을 드래그앤드롭 등의 형태로 학생 첨부가 가능하게': 점검하기 탭의 학생 넣기 칸과 같은 동작
+    box._dt = el("b"); box._msg = el("span",{class:"ck-drop-s ck-readmsg"});
+    box._drop = el("div",{class:"ck-more ck-aidrop", onclick:e => { if (!e.target.closest("button")) chkPick(); }},
+      el("span",{class:"ck-more-ic"}, ckIcon("upload", 24)),
+      el("div",{class:"ck-more-t"}, box._dt, el("span",{text:"넣은 학생은 점검하기 탭 목록에도 함께 들어가요. 개인정보는 읽자마자 *로 가려요."}), box._msg),
+      el("div",{class:"ck-more-b"},
+        ckBtn("ck-btn line sm", "upload", "파일 고르기", () => chkPick()),
+        ckBtn("ck-btn line sm", "paste", "글 붙여넣기", () => chkPasteBox()),
+        ckBtn("ck-btn line sm", "pen", "생성기에서 가져오기", () => chkFromGen())));
+    box.append(el("div",{class:"ck-airun-t"}, el("b",{text:"AI 2차 점검"}), box._t), box._prog, box._btn, box._drop, box._live);
   }
+  box._dt.textContent = CK.docs.length ? "학생 더 넣기 — 생기부 PDF·엑셀을 여기에 놓으세요 (지금 "+CK.docs.filter(d => !d.hold).length+"명)" : "학생 넣기 — 생기부 PDF·엑셀을 여기에 놓으세요";
   if (box.parentElement !== g || g.firstElementChild !== box) g.prepend(box);
   const n = ckAllEntries().filter(x => ckIn(x.en) && !x.d.hold && x.en.text.trim()).length, done = ckAllEntries().filter(x => ckIn(x.en) && x.en.ai).length;
-  box._t.textContent = CK.docs.length ? "고른 학년 "+n+"칸 · 마친 칸 "+done+" · 규칙으로 못 잡는 문맥 문제를 AI가 더 찾아요. 누를 때만 하고, 이름·학교·개인정보를 ○·*로 가린 글만 보내요." : "점검할 학생을 먼저 넣으세요. 아래에 AI 키를 넣은 뒤 누르면 돼요.";
+  box._t.textContent = CK.docs.length ? "고른 학년 "+n+"칸 · 마친 칸 "+done+" · 규칙으로 못 잡는 문맥 문제를 AI가 더 찾아요. 누를 때만 하고, 이름·학교·개인정보를 ○·*로 가린 글만 보내요." : "아래 칸에 점검할 학생을 넣고, AI 키를 넣은 뒤 누르면 돼요.";
   box._prog.hidden = !CK_AI;
   if (CK_AI){ box._bar.style.width = Math.round(100*CK_AI.done/Math.max(1,CK_AI.total))+"%"; box._prog.setAttribute("aria-valuemax", String(CK_AI.total)); box._prog.setAttribute("aria-valuenow", String(CK_AI.done)); box._pt.textContent = "AI 2차 점검 "+CK_AI.done+" / "+CK_AI.total+"칸"+(CK_AI.msg ? " · "+CK_AI.msg : ""); }
   const live = CK_AI ? "AI 2차 점검 "+CK_AI.done+" / "+CK_AI.total+"칸" : ""; if (box._live.textContent !== live) box._live.textContent = live;
@@ -5707,7 +5727,7 @@ let ckReading = false;
 async function chkAddFiles(files){
   if (ckReading) return chkToast("앞 파일을 읽는 중이에요. 잠시 뒤 다시 넣어 주세요.");
   ckReading = true;
-  const msg = t => { const m = $("#ckReadMsg"); if (m) m.textContent = t; chkToast(t); };
+  const msg = t => { document.querySelectorAll("#ckReadMsg,.ck-readmsg").forEach(m => m.textContent = t); chkToast(t); };
   const added = [], fails = [], notes = []; let masked = 0;
   try{
     for (const f of files){
@@ -5739,7 +5759,7 @@ async function chkAddFiles(files){
         } else throw new Error("PDF·엑셀(.xlsx·.xls·.csv)·글(.txt)만 넣을 수 있어요.");
       }catch(e){ fails.push(chkMaskPII(f.name+": "+(e.message||e))); }
     }
-  } finally { ckReading = false; }
+  } finally { ckReading = false; document.querySelectorAll(".ck-readmsg").forEach(m => m.textContent = ""); }
   const prevScope = ckPrevScope();
   for (const d of added){ masked += d._masked||0; CK.docs.push(d); }
   if (added.length){ const nt = ckAfterAdd(prevScope, added); if (nt) notes.push(nt); }
@@ -5958,8 +5978,8 @@ async function chkAIAll(go){
   // 점검기 화면에서는 끌어다 놓기·붙여넣기를 생성기 불러오기 대신 점검기로(창 단계에서 먼저 받음)
   const onChk = () => document.documentElement.dataset.app==="chk";
   const hasFiles = e => [...(e.dataTransfer && e.dataTransfer.types || [])].includes("Files");
-  const dragOff = () => { document.documentElement.classList.remove("ck-drag"); $("#ckDrop")?.classList.remove("over"); };
-  window.addEventListener("dragover", e => { if (!onChk() || !e.dataTransfer) return; if (!hasFiles(e) && e.target.closest && e.target.closest("textarea,input")) return; e.stopImmediatePropagation(); e.preventDefault(); if (!hasFiles(e)){ e.dataTransfer.dropEffect = "none"; return; } e.dataTransfer.dropEffect = "copy"; if ($("#modalBg").hidden) document.documentElement.classList.add("ck-drag"); $("#ckDrop")?.classList.add("over"); }, true);
+  const dragOff = () => { document.documentElement.classList.remove("ck-drag"); document.querySelectorAll("#ckDrop,.ck-aidrop").forEach(x => x.classList.remove("over")); };
+  window.addEventListener("dragover", e => { if (!onChk() || !e.dataTransfer) return; if (!hasFiles(e) && e.target.closest && e.target.closest("textarea,input")) return; e.stopImmediatePropagation(); e.preventDefault(); if (!hasFiles(e)){ e.dataTransfer.dropEffect = "none"; return; } e.dataTransfer.dropEffect = "copy"; if ($("#modalBg").hidden) document.documentElement.classList.add("ck-drag"); document.querySelectorAll("#ckDrop,.ck-aidrop").forEach(x => x.classList.add("over")); }, true);
   window.addEventListener("dragleave", e => { if (!onChk()) return; e.stopImmediatePropagation(); if (!e.relatedTarget) dragOff(); }, true);
   window.addEventListener("dragend", dragOff, true);
   window.addEventListener("drop", e => { if (!onChk() || !e.dataTransfer) return; dragOff(); if (!hasFiles(e) && e.target.closest && e.target.closest("textarea,input")) return; e.stopImmediatePropagation(); e.preventDefault(); const f = [...(e.dataTransfer.files||[])]; if (!f.length) return; e.preventDefault(); if (!$("#modalBg").hidden) return chkToast("열린 창을 먼저 닫고 놓아 주세요.", "bad"); chkAddFiles(f); }, true);
