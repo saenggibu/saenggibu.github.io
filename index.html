@@ -617,6 +617,7 @@ html.ck-drag[data-app="chk"] body::after{content:"여기에 놓으면 점검 목
 .ck-aiprev{margin:8px 0;border:1px solid var(--line);border-radius:var(--radius);padding:8px 10px;background:var(--surface)}
 .ck-aiprev pre{margin:6px 0 0;white-space:pre-wrap;word-break:break-all;max-height:180px;overflow:auto;font:inherit;font-size:.88rem}
 .ck-aiprevs{max-height:55vh;overflow:auto}
+@media (min-width:1280px){.wrap{max-width:none;width:100%}.modal.wide{max-width:min(1500px,calc(100vw - 64px))}}
 /* ▲점검기 CSS▲ */
 </style>
 </head>
@@ -4742,7 +4743,7 @@ const CHK_NO_QUOTE = (m, ctx, t) => !chkInBook(t, m.index);
   set("abroad", {re:/어학\s*연수|해외\s*(?:봉사|연수|캠프|탐방|체험|여행|대회|학교|프로그램)|교환\s*학생|유학(?=\s?(?:생활|을\s?(?:가|떠|다녀)|중|경험|생|길))/g, why:"어학연수·해외 봉사 등 해외 활동 실적은 쓸 수 없어요. 해외에서 한 창의적 체험활동은 시수와 특기사항 모두 쓰지 않아요.", ref:"기재요령 p.18·81"});   // '유학 사상'(儒學)은 그대로
   set("private", {re:/(?<!대)학원(?!가|사태|민주화|자율화|물)|과외(?!\s?활동)|인강|인터넷\s*강의|사교육|EBSi/g, ref:"기재요령 p.19·82"});
   set("after", {re:/방과\s?후\s?(?:학교(?!\s?스포츠\s?클럽)|수업|활동|프로그램|강좌)|K-?MOOC|(?<![A-Za-z])MOOC|KOCW|무크/g, why:"방과후학교 활동(수강)과 K-MOOC·MOOC·KOCW 같은 공개강좌는 특기사항에 쓸 수 없어요(행동특성에도 못 씀). '방과 후에 남아'처럼 시간만 말한 것은 괜찮아요.", ref:"기재요령 p.118·149·158·209"});
-  andTest("score", (m, c, t) => { if (!(c.area==="세특" && /체육|운동|스포츠/.test(c.subject||""))) return true; return !/(?:PAPS|건강\s?체력(?:\s?평가)?)[^.,·]{0,8}$/.test(t.slice(Math.max(0, m.index-20), m.index)); });   // PAPS 1등급은 체육 계열 세특의 그 문장만(코덱스 2차)   // PAPS 1등급은 체육 세특에 쓸 수 있음(p.117·148)
+  andTest("score", (m, c, t) => { if (!(c.area==="세특" && /체육|운동|스포츠/.test(c.subject||""))) return true; return !/(?:PAPS|건강\s?체력(?:\s?평가)?)\s?(?:에서|의|은|는|를|을|결과|종합)?\s?$/.test(t.slice(Math.max(0, m.index-20), m.index)); });   // PAPS 1등급은 체육 계열 세특의 그 문장만(코덱스 2차)   // PAPS 1등급은 체육 세특에 쓸 수 있음(p.117·148)
   andTest("univ", CHK_NO_QUOTE); set("univ", {ref:"기재요령 p.19·80·157"});
   set("brand", {re:/(?<![A-Za-z])(?:LG|SK)(?![A-Za-z])|엘지|현대자동차|현대(?=\s?(?:차|기아|모비스|중공업))|애플(?!\s?파이)|Apple|아마존(?!\s?(?:강|열대|유역|밀림|숲))|Amazon|테슬라|Tesla|넷플릭스|인스타그램|페이스북|틱톡|쿠팡|배달의\s?민족|스타벅스|맥도날드|클로드(?!\s?모네)|뤼튼|캔바|Canva|미리캔버스|띵커벨|멘티미터|Mentimeter|노션|Notion|EBS(?!i)|KBS|MBC|SBS|JTBC|TEDx|세바시/g, ref:"기재요령 p.19·82·157"}); andTest("brand", CHK_NO_QUOTE);
   set("gifted", {lvOf:(ctx) => ctx.area==="세특" ? "chk" : "err", why:"영재교육원·발명교육센터 같은 기관 이름은 쓸 수 없어요. 수료 내용은 세특의 '영재·발명교육 기록사항' 칸에만 유형으로 쓰고, 행동특성·창체에는 쓰지 않아요.", ref:"기재요령 p.119·159"});
@@ -5884,6 +5885,8 @@ async function chkAIOne(en, single, signal){
   if (!ckAIReady()){ if (ckAITabOn()) ckAIGo(); chkToast(ckAITabOn() ? "AI 키가 없어 AI 2차 점검을 할 수 없어요. 왼쪽 ‘AI 2차 점검’ 탭에서 키를 넣거나, 규칙 점검 결과만 쓰세요." : "이 화면에서는 AI 2차 점검을 쓸 수 없어요. 규칙 점검 결과를 쓰세요.", "bad"); return false; }
   if (!ckDocOf(en) || (signal && signal.aborted)) return false;
   if (ckDocOf(en).hold){ if (single) chkToast("‘확인 필요’ 쪽은 어느 학생 글인지 확인한 뒤 학생별 PDF로 다시 넣어 AI 점검하세요.", "bad"); return false; }   // 지운 칸·멈춘 작업은 보내지 않음(2026-12-15 재검수)
+  if (en._aiOk !== en.text){ if (single) chkToast("미리 보기에서 확인한 뒤로 글이 바뀌어 보내지 않았어요. 다시 눌러 확인해 주세요.", "bad"); return false; }   // 확인한 글과 다르면 안 보냄
+  en._aiOk = null;
   if (single) chkToast("AI가 이 칸을 읽는 중… (10~30초)");
   const tok = en._aiTok = (en._aiTok||0) + 1;
   try{
@@ -5924,7 +5927,7 @@ function ckAIPreview(list, go){
   showModal(el("h2",{text:"AI로 보낼 글 확인"}),
     el("p",{class:"hint", style:"margin:0", text:"아래가 실제로 보내는 글 "+list.length+"칸 전부예요(내려 보며 확인). 이름·학교는 ○, 주민번호·주소·전화·메일·생년월일은 *로 가렸어요. 호칭 없이 쓴 낯선 이름처럼 가려지지 않은 정보가 보이면 취소하고 교정지에서 고친 뒤 보내세요."}),
     el("div",{class:"ck-aiprevs"}, ...show.map(en => el("div",{class:"ck-aiprev"}, el("b",{text:(en.subject || CHK_LABEL[en.area])+" · "+en.grade+"학년"}), el("pre",{text:chkMaskAI(en.text, ids)})))),
-    el("div",{class:"row", style:"justify-content:flex-end"}, el("button",{onclick:closeModal}, "취소"), el("button",{class:"primary", onclick:() => { closeModal(); go(); }}, list.length > 1 ? list.length+"칸 보내기" : "보내기")));
+    el("div",{class:"row", style:"justify-content:flex-end"}, el("button",{onclick:closeModal}, "취소"), el("button",{class:"primary", onclick:() => { for (const en of list) en._aiOk = en.text; closeModal(); go(); }}, list.length > 1 ? list.length+"칸 보내기" : "보내기")));
 }
 async function chkAIAll(go){
   if (!ckAIReady()){ if (ckAITabOn()) ckAIGo(); return chkToast(ckAITabOn() ? "AI 키가 없어 AI 2차 점검을 할 수 없어요. 왼쪽 ‘AI 2차 점검’ 탭에서 키를 넣어 주세요." : "이 화면에서는 AI 2차 점검을 쓸 수 없어요. 규칙 점검 결과를 쓰세요.", "bad"); }
