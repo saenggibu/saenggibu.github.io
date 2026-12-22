@@ -649,6 +649,32 @@ body{text-wrap:pretty;word-break:keep-all;overflow-wrap:break-word}
 @media (min-width:1500px){.ck-entry{grid-template-columns:minmax(0,1fr) minmax(360px,1fr)}}
 .ck-airun>.ck-aidrop{flex:1 1 100%;margin:4px 0 0;background:var(--surface)}
 .ck-aidrop .ck-readmsg:empty{display:none}
+
+/* 2026-12-15 내보내기 낱개 탭 · 숫자 칸 줄 끝 '점검 자료 모두 지우기' 탭 */
+.ck-stats{grid-template-columns:repeat(7,minmax(0,1fr))}
+@media (max-width:1100px){.ck-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:560px){.ck-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+button.ck-stat{font:inherit;text-align:left;cursor:pointer;white-space:normal;min-height:0;height:auto}
+.ck-stat-clear{border-color:color-mix(in srgb,var(--bad) 40%,var(--line));color:var(--bad);background:var(--surface)}
+.ck-stat-clear b{color:var(--bad);display:flex;align-items:center;height:1.8rem}
+.ck-stat-clear span{color:var(--bad)}
+.ck-stat-clear:hover{background:color-mix(in srgb,var(--bad) 8%,var(--surface));border-color:var(--bad)}
+.ck-stat-clear:focus-visible,.ck-extab:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.ck-exsec{display:flex;flex-direction:column;gap:8px}
+.ck-exsec-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.ck-exsec-h b{font-size:.98rem}
+.ck-exsec-h span{font-size:.8rem;color:var(--muted)}
+.ck-exrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:1100px){.ck-exrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.ck-exrow{grid-template-columns:1fr}}
+button.ck-extab{display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;min-height:64px;height:auto;padding:10px 14px;border:1px solid var(--line);border-radius:var(--ck-r);background:var(--surface);color:var(--fg);box-shadow:var(--shadow);font:inherit;cursor:pointer}
+button.ck-extab:hover{border-color:var(--accent);background:var(--accent-soft)}
+.ck-extab-ic{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.ck-extab-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ck-extab-t b{font-size:.95rem;line-height:1.3}
+.ck-extab-t small{font-size:.78rem;line-height:1.35;color:var(--muted);font-weight:500}
+button.ck-extab.main{border-color:var(--accent);border-width:2px}
+button.ck-extab.main .ck-extab-ic{background:var(--accent);color:#fff}
 /* ▲점검기 CSS▲ */
 </style>
 </head>
@@ -5570,7 +5596,7 @@ function ckHero(){
             el("li",{text:"점검은 키 없이 이 컴퓨터 안에서 규칙으로 해요. AI 2차 점검은 AI가 연결되어 있어도 저절로 하지 않고, 왼쪽 ‘AI 2차 점검’ 탭에서 누를 때만 해요(선택)."}),
             el("li",{text:"특기사항·종합의견 글을 점검해요. 출결·수상·자격증·봉사 시간 같은 표 칸은 점검하지 않아요."}),
             el("li",{text:"맞춤법은 자주 틀리는 표기만 바로 잡아요. 꼼꼼한 검사는 한글 파일로 받아 한글의 맞춤법 검사(F8)를 쓰세요."}),
-            el("li",{text:"점검이 끝나면 결과 엑셀, 3차 대조·확인 점검표, 과목별 수정 요청(과목별 엑셀 묶음·출력)을 받을 수 있어요."})))))) ;
+            el("li",{text:"점검이 끝나면 결과 화면의 내보내기 탭에서 결과 엑셀, 3차 대조·확인 점검표, 과목별 파일 묶음·수정 요청서 등을 바로 받을 수 있어요."})))))) ;
 }
 // 개인정보는 가린 채 점검 · AI 점검은 선택(사용자 2026-12-14: AI가 연결돼 있어도 AI 점검은 선택으로 남기고, 가린 채 점검한다고 안내)
 function ckSafe(start){
@@ -5601,11 +5627,13 @@ function ckWork(){
     el("div",{class:"ck-bar-act"},
       // 2026-12-15 사용자 'AI 2차점검은 왼쪽에 탭이 있으므로 중복 제거': 단추는 왼쪽 'AI 연결' 탭(ckAIRun)으로. AI 연결 탭이 없는 화면(Claude 아티팩트)에서만 여기
       ckAITabOn() ? null : ckBtn("ck-btn line", "spark", CK_AI ? "AI 점검 멈추기" : "AI 2차 점검", () => CK_AI ? CK_AI.abort() : chkAIAll(), {title:"규칙으로 못 잡는 문맥 문제를 AI가 더 찾아요. 이름·개인정보를 가린 글만 보내요.", "data-fk":"aiall"}),
-      ckBtn("ck-btn primary", "out", "내보내기", () => chkExportBox())));
+      null));
   const stats = el("div",{class:"ck-stats"},
     ckStat(ckStuN()+"명", "학생", ""), ckStat(ents.length+"칸", "점검한 칸", ""),
     ckStat(sum.err, "오류", "bad", "고칠 가능성이 높아요"), ckStat(sum.chk, "확인", "warn", "선생님 판단이 필요해요"),
-    ckStat(clean+"칸", "깨끗한 칸", "good"), ckStat(sum.acc, "받은 고침", ""));
+    ckStat(clean+"칸", "깨끗한 칸", "good"), ckStat(sum.acc, "받은 고침", ""),
+    // 2026-12-15 사용자 '점검자료 모두 지우기는 받은 고침 옆에 탭을 만들어서 상단에 위치': 아래 끝 단추를 숫자 칸 줄 끝 탭으로
+    el("button",{type:"button", class:"ck-stat ck-stat-clear", title:"넣은 학생의 글과 점검 결과를 이 브라우저에서 지워요", onclick:() => chkClearAll()}, el("b",{}, ckIcon("trash", 22)), el("span",{text:"점검 자료 모두 지우기"})));
   const prog = CK_AI ? el("div",{class:"ck-prog"}, el("i",{style:"width:"+Math.round(100*CK_AI.done/Math.max(1,CK_AI.total))+"%"}), el("span",{text:"AI 2차 점검 "+CK_AI.done+" / "+CK_AI.total+"칸"+(CK_AI.msg ? " · "+CK_AI.msg : "")})) : null;
   return el("section",{class:"card ck-main ck-work"}, ckCardHead("점검 결과", "학생 "+ckStuN()+"명"+(CK.docs.length > ckStuN() ? " + 확인 필요 "+(CK.docs.length-ckStuN())+"묶음" : "")+" · "+ents.length+"칸 · 2026 기재요령 기준"), bar,
     // 점검 중에도 학생 더 넣기(사용자 2026-12-14 '점검할 때도 드래그앤드롭이나 첨부하기가 가능하게, 추가로 학생을 더 점검')
@@ -5617,10 +5645,9 @@ function ckWork(){
         ckBtn("ck-btn line sm", "upload", "파일 고르기", () => chkPick()),
         ckBtn("ck-btn line sm", "paste", "글 붙여넣기", () => chkPasteBox()),
         ckBtn("ck-btn line sm", "pen", "생성기에서 가져오기", () => chkFromGen()))),
-    ckSafe(false), stats, prog, ckTable(),
-    el("div",{class:"ck-foot"},
-      el("span",{class:"ck-sp"}),
-      ckBtn("ck-btn danger-ghost sm", "trash", "점검 자료 모두 지우기", () => confirmBox("점검기에 넣은 학생 "+ckStuN()+"명"+(CK.docs.length > ckStuN() ? "과 확인 필요 "+(CK.docs.length-ckStuN())+"묶음" : "")+"의 글과 점검 결과를 이 브라우저에서 지워요. 되돌릴 수 없어요.", "모두 지우기", () => { if (CK_AI) try{ CK_AI.abort(); }catch(e){} CK = {docs:[], grades:null, seq:CK.seq||1}; /* 칸 번호는 다시 쓰지 않음(옛 한글 파일이 다른 칸에 붙지 않게) */ chkSave(); chkRender(); chkToast("점검 자료를 지웠어요.", "good"); }))));
+    ckSafe(false), stats, ckExportRow(), prog, ckTable());
+}
+function chkClearAll(){ confirmBox("점검기에 넣은 학생 "+ckStuN()+"명"+(CK.docs.length > ckStuN() ? "과 확인 필요 "+(CK.docs.length-ckStuN())+"묶음" : "")+"의 글과 점검 결과를 이 브라우저에서 지워요. 되돌릴 수 없어요.", "모두 지우기", () => { if (CK_AI) try{ CK_AI.abort(); }catch(e){} CK = {docs:[], grades:null, seq:CK.seq||1}; /* 칸 번호는 다시 쓰지 않음(옛 한글 파일이 다른 칸에 붙지 않게) */ chkSave(); chkRender(); chkToast("점검 자료를 지웠어요.", "good"); });
 }
 const ckStat = (n, t, cls, tip) => el("div",{class:"ck-stat "+(cls||""), title:tip||""}, el("b",{text:String(n)}), el("span",{text:t}));
 function chkPick(){ const i = el("input",{type:"file", multiple:true, accept:".pdf,.xlsx,.xls,.xlsm,.csv,.txt"}); i.onchange = () => { const f = [...i.files]; if (f.length) chkAddFiles(f); }; i.click(); }
@@ -6240,35 +6267,25 @@ secSetup();
 { const _r = chkRender; chkRender = function(){ _r.apply(this, arguments); secNav(); }; }
 let CK_XCUT = 0;   // 엑셀 칸 한도로 자른 칸 수
 // ===================== 자동 점검기 · 내보내기 =====================
-// ⓪ 점검 결과 엑셀(.xlsx) + 고친 글 표로 복사 ① 3차 대조·확인 점검표 ② 과목별 수정 요청(과목별 엑셀 묶음·담임용 전체·출력) ③ 맞춤법 검사용 한글 파일(.hwpx) + 한글에서 고친 글 돌려 넣기
+// 결과 화면의 낱개 탭: 점검 결과 엑셀 · 고친 글 표로 복사 · 3차 대조·확인 점검표 · 과목별 파일 묶음 · 담임용 전체 · 과목별 수정 요청서 · 한글 파일 받기 · 고친 글 돌려 넣기
 
-function chkExportBox(){
-  const ents = ckAllEntries().filter(x => ckIn(x.en) && !x.d.hold);   // 학생을 확인하지 못한 ‘확인 필요’ 쪽은 결과·요청서·점검표에서 뺌(화면에서만 확인)
-  const card = (icon, title, desc, ...btns) => el("div",{class:"ck-ex"}, el("span",{class:"ck-ex-ic"}, ckIcon(icon, 24)), el("b",{text:title}), el("p",{text:desc}), el("div",{class:"ck-ex-b"}, ...btns));
-  setModalWide(true);
-  showModal(
-    el("div",{class:"ck-ex-head"}, el("h2",{text:"내보내기"}), el("span",{class:"ck-muted", text:"고른 학년("+ckScope().map(g => g+"학년").join("·")+") · 학생 "+new Set(ents.map(x => x.d)).size+"명 · "+ents.length+"칸"})),
-    el("div",{class:"ck-ex-grid"},
-      // 2026-12-15 사용자 '기능상 중복되는게 있는지 점검… 과목별 수정 요청서와 교과별 배포 엑셀을 합쳐': 6장 → 4장.
-      //   ‘고친 글 복사’는 점검 결과 엑셀의 칸별 결과와 같은 내용이라 이 카드의 둘째 단추로, 수정 요청서(출력)와 교과별 배포 엑셀은 한 카드로
-      card("sheet", "점검 결과 엑셀", "요약·칸별 결과(원래 글·고친 글)·점검 항목 3장짜리 엑셀 파일이에요. 거르기가 켜져 있어 오류만, 과목만 골라 볼 수 있어요. 고친 글만 바로 엑셀에 붙일 때는 ‘고친 글 표로 복사’를 쓰세요.",
-        ckBtn("ck-btn primary sm", "sheet", "엑셀로 받기 (.xlsx)", () => chkXlsx(ents)),
-        ckBtn("ck-btn soft sm", "copy", "고친 글 표로 복사", e => copyText(chkTSV(ents), e.currentTarget.querySelector("span"), "고친 글 "+ents.length+"칸을 복사했어요. 엑셀에 붙여넣으세요."))),
-      card("print", "3차 대조·확인 점검표", "학생마다 칸별 분량·남은 문제·고친 곳과 확인란을 A4 가로로 뽑아요. 학기말 대조·확인 때 쓰세요.",
-        ckBtn("ck-btn soft sm", "print", "출력하기", () => chkPrint("3차 대조·확인 점검표", chkCheckSheet(ents), true)),
-        el("button",{type:"button", class:"ck-link", onclick:() => chkPrint("3차 대조·확인 점검표", chkCheckSheet(ents), true, true)}, "인쇄용 파일로 받기")),
-      // 2026-12-15 사용자 '담임 교사 입장에서 여러 학생의 생기부를 넣었을 때, 점검 자료를 전부 엑셀로 받아서 교과별로 분류하여 배포':
-      // 학생 이름 포함 · 과목별 파일 묶음(.zip) + 담임은 전부(과목별 시트) · 오류·확인이 남은 학생만 · 과목별로 나눔. 출력(종이)도 같은 묶음으로
-      card("send", "과목별 수정 요청", "아직 고치지 않은 오류·확인이 있는 학생만 과목별로 나눠요. 묶음(.zip)에는 과목마다 엑셀 하나와 담임용 전체 엑셀이 들어 있어요. 과목 선생님은 ‘조치’ 칸에 고침/그대로를 적어 돌려주시면 돼요. 종이로 나눠 드릴 때는 ‘출력하기’.",
-        ckBtn("ck-btn primary sm", "sheet", "과목별 파일 묶음 (.zip)", () => chkDistZip(ents)),
-        ckBtn("ck-btn soft sm", "sheet", "담임용 전체 (.xlsx)", () => chkDistAll(ents)),
-        ckBtn("ck-btn soft sm", "print", "출력하기", () => chkPrint("과목별 수정 요청서", chkRequest(ents), false)),
-        el("button",{type:"button", class:"ck-link", onclick:() => chkPrint("과목별 수정 요청서", chkRequest(ents), false, true)}, "인쇄용 파일로 받기")),
-      card("hwp", "한글 맞춤법 검사", "한글 파일로 받아 한글에서 맞춤법 검사(F8)로 고친 뒤, 전체를 복사해 돌려 넣으면 바뀐 곳을 칸마다 보여 줘요.",
-        ckBtn("ck-btn soft sm", "hwp", "한글 파일 받기", () => chkHwpx(ents)),
-        ckBtn("ck-btn line sm", "paste", "고친 글 돌려 넣기", () => chkHwpBack()))),
-    el("p",{class:"hint", style:"margin:0", text:"출력물·파일에는 학생 이름이 나오고, 주민번호·주소·전화·메일은 *로 가린 채 나와요. 교과별 파일은 그 과목 선생님께만 보내고, 다 쓴 출력물은 파쇄해 주세요."}),
-    el("div",{class:"row", style:"justify-content:flex-end"}, el("button",{onclick:closeModal}, "닫기")));
+// 2026-12-15 사용자 '내보내기에 있는 각 부분을 한데 뭉치지 말고 전체를 풀어서 탭으로': 내보내기 창(카드 4장)을 없애고 결과 화면에 낱개 탭으로.
+//   누를 때마다 그때의 학년·학생으로 만듦. 인쇄 창이 막힌 곳에서는 자동으로 인쇄용 파일로 받음(chkPrint)
+const ckExEnts = () => ckAllEntries().filter(x => ckIn(x.en) && !x.d.hold);   // 학생을 확인하지 못한 ‘확인 필요’ 쪽은 결과·요청서·점검표에서 뺌(화면에서만 확인)
+function ckExportRow(){
+  const tab = (icon, title, sub, fn, cls) => el("button",{type:"button", class:"ck-extab"+(cls ? " "+cls : ""), title:sub, onclick:fn},
+    el("span",{class:"ck-extab-ic"}, ckIcon(icon, 20)), el("span",{class:"ck-extab-t"}, el("b",{text:title}), el("small",{text:sub})));
+  return el("div",{class:"ck-exsec"},
+    el("div",{class:"ck-exsec-h"}, el("b",{text:"내보내기"}), el("span",{text:"고른 학년("+ckScope().map(g => g+"학년").join("·")+")만 · 출력물·파일에는 학생 이름이 나오고 주민번호·주소·전화·메일은 *로 가려져요 · 다 쓴 출력물은 파쇄해 주세요"})),
+    el("div",{class:"ck-exrow"},
+      tab("sheet", "점검 결과 엑셀", "요약·칸별 결과·점검 항목 3장(.xlsx)", () => chkXlsx(ckExEnts()), "main"),
+      tab("copy", "고친 글 표로 복사", "학생·영역·과목 순서로 복사 → 엑셀에 붙여넣기", e => { const ents = ckExEnts(); copyText(chkTSV(ents), e.currentTarget.querySelector("b"), "고친 글 "+ents.length+"칸을 복사했어요. 엑셀에 붙여넣으세요."); }),
+      tab("print", "3차 대조·확인 점검표", "학생마다 A4 가로로 출력 · 학기말 대조·확인", () => chkPrint("3차 대조·확인 점검표", chkCheckSheet(ckExEnts()), true)),
+      tab("send", "과목별 파일 묶음", "과목마다 엑셀 + 담임용 전체(.zip) · 과목 선생님께만", () => chkDistZip(ckExEnts()), "main"),
+      tab("sheet", "담임용 전체", "요약 + 과목마다 시트(.xlsx)", () => chkDistAll(ckExEnts())),
+      tab("print", "과목별 수정 요청서", "같은 과목 묶음을 종이로 출력", () => chkPrint("과목별 수정 요청서", chkRequest(ckExEnts()), false)),
+      tab("hwp", "한글 파일 받기", "한글에서 맞춤법 검사(F8)용 .hwpx", () => chkHwpx(ckExEnts())),
+      tab("paste", "고친 글 돌려 넣기", "한글에서 고친 글을 붙여 바뀐 곳 보기", () => chkHwpBack())));
 }
 const ckSort = list => list.slice().sort((a,b) => (CK.docs.indexOf(a.d)-CK.docs.indexOf(b.d)) || (a.en.grade-b.en.grade) || (CHK_AREAS.indexOf(a.en.area)-CHK_AREAS.indexOf(b.en.area)));
 function chkTSV(ents){
@@ -6336,8 +6353,8 @@ async function chkPrint(title, body, landscape, asFile){
   const done = () => { document.documentElement.classList.remove("printing"); area.innerHTML = ""; page.remove(); removeEventListener("afterprint", done); };
   addEventListener("afterprint", done); document.head.append(page); document.documentElement.classList.add("printing");
   let opened = false; addEventListener("beforeprint", () => { opened = true; }, {once:true});
-  try{ window.print(); }catch(e){ done(); chkToast("이 화면에서는 출력 창을 열 수 없어요. 내보내기의 ‘인쇄용 파일로 받기’를 써 주세요.", "bad"); return; }
-  if (!opened && window.print.toString().includes("[native code]")){ done(); chkToast("이 화면에서는 출력 창이 열리지 않아요. 내보내기의 ‘인쇄용 파일로 받기’를 써 주세요.", "bad"); return; }
+  try{ window.print(); }catch(e){ done(); return chkPrint(title, body, landscape, true); }   // 출력 창이 막힌 곳: 인쇄용 파일로 받음
+  if (!opened && window.print.toString().includes("[native code]")){ done(); return chkPrint(title, body, landscape, true); }
   setTimeout(() => { if (document.documentElement.classList.contains("printing") && !matchMedia("print").matches) done(); }, 60000);
 }
 const ckToday = () => { const d = new Date(); return d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0"); };
