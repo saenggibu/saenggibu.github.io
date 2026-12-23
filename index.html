@@ -1982,10 +1982,15 @@ function genContext(subj, stu){
   // 분량 자동 보정: 허용 폭(80%~상한)의 가운데를 기준으로, 이 AI 가 청한 글자 수의 몇 배를 써 왔는지(lenCalK)로 나눔
   const calKey = lenCalKey(), prov = mode==="key" ? curProv() : mode;   // 보정 열쇠는 요청을 시작할 때 정함
   const lenF = ((minB+cap)/2/target) / lenCalK(calKey);
-  // 청하는 글자 수(2026-12-22): 아래 끝은 목표의 86%(AI 가 조금 짧게 써도 하한 80% 안), 넉넉할 때 96%, 위 끝은 상한 바로 아래. 문장은 한 문장 60~100자로 적게(예전 55자씩 9~11문장은 활동을 한 줄씩 늘어놓게 했음)
+  // 청하는 글자 수(2026-12-22): 아래 끝은 목표의 86%(AI 가 조금 짧게 써도 하한 80% 안), 넉넉할 때 96%, 위 끝은 상한 바로 아래. 문장은 한 문장 80~120자로 적게(2026-12-23 60~100자에서 늘림. 예전 55자씩 9~11문장은 활동을 한 줄씩 늘어놓게 했음)
   const lk = lenCalK(calKey);
   const askGoal = Math.round(maxC*0.96/lk), askLo = Math.round(maxC*0.86/lk), askHi = Math.round(cap/2.6*0.98/lk);
-  const sentences = Math.max(3, Math.round(maxC*lenF/85));
+  // 문장 길이(2026-12-23 사용자 '문장 길이… 짧아 보이는데 괜찮나' → '좀 더 길었으면'): 한 문장 80~120자. 문장 수는 청하는 글자 수로 셈 — 아래 끝 120자씩, 위 끝 80자씩. 엑셀 GenContext 와 같은 셈
+  //   짧은 글(코덱스 48차: 300B·분량 하는 60~70자)은 분량이 먼저 — 두 문단이면 문장 둘 이상, 한 문장 길이는 분량을 문장 수로 나눈 만큼으로 낮춤
+  const sentences = Math.max(paras===1 ? 1 : 2, Math.ceil(askLo/120)), sentHi = Math.max(sentences, Math.floor(askHi/80));
+  //   짧은 글은 시스템 지침에 문장 수만 — 한 문장 글자 수는 마지막 확인(checklist)이 그때 분량으로 셈(고쳐 쓸 때 기준이 둘이 되지 않게, 코덱스 50차)
+  const {long: sentLong, unit: sentUnit} = sentUnitOf(askLo, askHi, paras);
+  const sentRule = "문장 "+(sentHi>sentences ? sentences+"~"+sentHi+"개가" : sentences+"개 안팎이")+" 알맞습니다"+(sentLong ? "(한 문장 80~120자). " : ". ")+(sentLong ? "50자 안팎의 짧은 문장을 잇달아 늘어놓지 말고, 의문·방법·결과·판단처럼 이어지는 내용은 ~하여·~하며·~한 뒤·~하는 과정에서로 한 문장에 묶되 한 문장이 150자를 넘지 않게 하세요. " : "");
   const key = pkey(subj);
   const usePreset = stu.preset && stu.preset !== subj.preset && presetsOf(key).some(p=>p.name===stu.preset);
   const basePrompt = usePreset ? presetText(key, stu.preset) : (subj.prompt||defaultPrompt(key));
@@ -1996,22 +2001,27 @@ function genContext(subj, stu){
   const variety = varietyNote(stu.essay);
   // 소감문이 짧아도(목표의 30% 미만) 분량은 목표(분량 상·중·하)대로 채운다(사용자 10-23) — 대신 소감문 안에서 채우는 방법을 알려 지어내기를 막음
   const thin = neisBytes(stu.essay||"") < target*0.3;
-  const lengthRule = "[분량 - 반드시 지킬 것] 공백 포함 "+askLo+"~"+askHi+"자(나이스 "+target+"바이트)로 쓰세요. "+askHi+"자를 넘기지 마세요(넘치면 문장이 잘립니다). 쓸 사실이 넉넉하면 "+askGoal+"자 가까이 쓰고, 사실이 떨어지면 되풀이하지 말고 "+askLo+"자에서 맺으세요. 문장 "+sentences+"~"+(sentences+2)+"개가 알맞습니다(한 문장 60~100자). "+(subj.cat==="행특" ? "분량이 짧으니 대표 장면 한두 개를 깊이 있게 쓰고, 활동을 나열하지 마세요." : "고른 주제의 과정과 판단을 충분히 풀어 쓰세요.")
+  const lengthRule = "[분량 - 반드시 지킬 것] 공백 포함 "+askLo+"~"+askHi+"자(나이스 "+target+"바이트)로 쓰세요. "+askHi+"자를 넘기지 마세요(넘치면 문장이 잘립니다). 쓸 사실이 넉넉하면 "+askGoal+"자 가까이 쓰고, 사실이 떨어지면 되풀이하지 말고 "+askLo+"자에서 맺으세요. "+sentRule+(subj.cat==="행특" ? "분량이 짧으니 대표 장면 한두 개를 깊이 있게 쓰고, 활동을 나열하지 마세요." : "고른 주제의 과정과 판단을 충분히 풀어 쓰세요.")
     + (thin ? " "+thinFill(subj.cat) : "") + " 분량을 채우려고 새 사실·장면을 만들거나 평가·꾸밈말을 부풀리지 마세요.";
   const shape = shapeOf(subj, stu), focus = shape ? "\n\n" + focusRules(shape) : "";
   const system = baseText + "\n\n" + variety + (levelText ? "\n\n" + levelText : "") + "\n\n" + lengthRule + focus + (paras===1 ? "\n\n" + PARA_ONE : "");
-  return {max, target, minB, cap, minC, maxC, lenF, calKey, prov, cutNotes: [], askGoal, askLo, askHi, used: new UsedSeq(), sentences, paras, thin, shape, cat: subj.cat, base: baseText, variety, level, levelText, lengthRule, system, presetKey: usePreset ? "p:"+stu.preset : "tab",
+  return {max, target, minB, cap, minC, maxC, lenF, calKey, prov, cutNotes: [], askGoal, askLo, askHi, used: new UsedSeq(), sentences, sentUnit, sentLong, paras, thin, shape, cat: subj.cat, base: baseText, variety, level, levelText, lengthRule, system, presetKey: usePreset ? "p:"+stu.preset : "tab",
     essay: maskRoster(maskEssay(stu.essay, stu), subj, "친구"), rawEssay: stu.essay, name: stu.name, sid: stu.sid, others: othersOf(subj, stu)};
 }
 // draft 를 주면(고쳐 쓰기) 그 글의 바이트/글자 비율로 셈한 글자 수를, 없으면(첫 요청) 보정한 글자 수를 적음
+// 글자 수(lo~hi)와 문단 수로 문장 수·한 문장 길이: 문장 수 = lo÷120 ~ hi÷80(두 문단이면 둘 이상). 문장마다 80자를 못 채우는 짧은 글은 분량을 문장 수로 나눈 길이. 엑셀 SentUnitOf 와 같은 셈
+function sentUnitOf(lo, hi, paras){
+  const n = Math.max(paras===1 ? 1 : 2, Math.ceil(lo/120)), nHi = Math.max(n, Math.floor(hi/80)), long = hi >= n*80;
+  return {n, nHi, long, unit: long ? "80~120자" : Math.floor(lo/nHi)+"~"+Math.ceil(hi/n)+"자"};
+}
 function checklist(ctx, draft){
-  const g = draft ? lenGoal(draft, ctx) : null, lo = g ? g.lo : ctx.askLo, hi = g ? g.hi : ctx.askHi;
+  const g = draft ? lenGoal(draft, ctx) : null, lo = g ? g.lo : ctx.askLo, hi = g ? g.hi : ctx.askHi, su = sentUnitOf(lo, hi, ctx.paras);   // 고쳐 쓸 때도 그때 글자 수로 문장 길이를 다시 셈(코덱스 49차)
   return "[내기 전 마지막 확인 - 하나라도 어기면 고쳐서 출력]\n"
     + (ctx.paras===1 ? "1. 줄바꿈 없는 한 문단\n" : "1. 정확히 두 문단(문단 사이 줄바꿈 한 번, 빈 줄 없음)\n")
     + "2. 모든 문장을 ~함/~임/~됨/~보임/~드러남/~지님 같은 명사형으로 끝냄('~다.'로 끝나는 문장 없음), 같은 종결어미 세 번 연속 없음\n"
     + "3. '학생', '대회', '또한'과 금지 서술어(알게 됨, 배움, 생각해 봄, 느낌, 깨달음, 생각함, 이해함, 다짐함, 함양함) 없음\n"
     + "4. 소감문에 없는 활동·행동·계획·장면·숫자·도서·인물을 넣지 않음\n"
-    + "5. 공백 포함 "+lo+"~"+hi+"자\n"
+    + "5. 공백 포함 "+lo+"~"+hi+"자"+(su.long ? ", 한 문장 80~120자 안팎(짧은 문장을 잇달아 늘어놓지 않음, 150자 넘는 문장 없음)" : ", 문장 "+su.n+"개 안팎, 한 문장 "+su.unit+" 안팎")+"\n"
     + "6. 제목·번호·기호·따옴표·설명 없이 생기부 본문만 출력(도서명의 『』는 써도 됨). 소감문이 짧아도 쓰기를 보류하거나 자료를 요청하지 말고 소감문에 있는 사실만으로 씀\n"
     + "7. 학생을 낮추는 부정적 표현(부족함·미흡함·소극적임 등)과 다른 학생과의 비교·서열 표현이 없음"
     + (ctx.shape ? "\n8. [주제 좁히기]대로 중심 활동 "+ctx.shape.main+"개"+(ctx.shape.sub ? "와 짧은 문장 "+ctx.shape.sub+"개까지만 쓰고, 나머지" : "만 쓰고, 다른")+" 활동은 이름도 늘어놓지 않음" : "");
@@ -2178,8 +2188,8 @@ function fixBetter(before, after, ctx, kinds){
 function addMoreAsk(ctx, text){
   // 더할 양은 허용 폭(80%~상한)의 가운데까지만(2026-12-22: 예전엔 상한 바로 아래까지 50자짜리 새 문장으로 채워 활동·평가가 늘어났음)
   const ps = splitParas(text), g = lenGoal(text, ctx), need = Math.max(0, g.goal - g.n);
-  const nAdd = Math.max(1, Math.round(need/75));
-  const each = Math.max(25, Math.min(95, Math.round(need/nAdd))), room = Math.max(each, g.hi - g.n);   // 한 문장 길이와 더할 수 있는 최대 글자 수(상한까지)
+  const nAdd = Math.max(1, Math.round(need/100));
+  const each = Math.max(Math.min(60, Math.max(25, g.hi - g.n)), Math.min(115, Math.round(need/nAdd))), room = Math.max(each, g.hi - g.n);   // 한 문장 길이와 더할 수 있는 최대 글자 수(상한까지). 더하는 문장도 60자 이상(짧은 문장이 붙지 않게, 2026-12-23)
   const per = ps.length>1 ? [Math.ceil(nAdd/2), Math.floor(nAdd/2)] : [nAdd];
   const used = [...new Set(ps.flat().map(finalWord).filter(Boolean))];
   return maskDraft("[문장 더하기 요청]\n아래 [글]은 생기부 글을 문단마다 한 줄에 한 문장씩 적은 것입니다. 분량이 모자라 약 "+need+"자를 더 써야 합니다. 이미 있는 문장은 그대로 두고, 더할 새 문장만 쓰세요.\n"
@@ -5511,9 +5521,9 @@ function chkDiff(a, b){
 }
 
 // ===================== 자동 점검기 · 문장·구성(2026-12-23 사용자 "생기부 점검에도 위 사항을 반영해서 문장 길이, 수 등을 검토할 수 있게 해") =====================
-// 생성기의 기준(중심 활동 1·짧은 문장, 한 문장 60~100자, 평가만 하는 문장 한 번)을 다 쓴 글에 거꾸로 댄다. 기재요령이 아니라 글쓰기 권장이라 '참고'가 기본.
+// 생성기의 기준(중심 활동 1·짧은 문장, 한 문장 80~120자, 평가만 하는 문장 한 번)을 다 쓴 글에 거꾸로 댄다. 기재요령이 아니라 글쓰기 권장이라 '참고'가 기본.
 // 활동 나누기는 규칙 어림(말머리·겹치는 낱말). AI 2차 점검을 하면 AI가 나눈 것(en.acts)으로 바꿔 씀
-const SHP_LONG = 120, SHP_XLONG = 160, SHP_MAIN = 110;   // 글자(빈칸 포함). SHP_MAIN: 두 문장이라도 이보다 짧으면 중심으로 보지 않음(활동이 하나뿐이면 길이와 관계없이 중심)
+const SHP_LONG = 150, SHP_XLONG = 180, SHP_MAIN = 110;   // 글자(빈칸 포함). SHP_MAIN: 두 문장이라도 이보다 짧으면 중심으로 보지 않음(활동이 하나뿐이면 길이와 관계없이 중심)
 const SHP_STOP = new Set(("과정 결과 활동 탐구 학생 자료 단원 수업 실험 방법 태도 모습 역량 능력 이유 원인 근거 내용 개념 과학 문제 시간 처음 이후 자신 다른 서로 직접 스스 통해 대한 위해 따라 바탕 관찰 비교 분석 정리 설명 발표 토론 조사 작성 수행 제작 확인 참여 연결 해석 이해 적용 판단 파악 표현 구체 다양 여러 가장 모둠 친구 역할 의견 관심 질문 의문 이를 이는 이러 그리 또한 한편 이어 특히 스로 맡아 맡은 만들 나타 드러 보임 함을 하여 하며 하고 있음 있는 없는 않고 않는 점을 점이 것을 것이 것에 대해 관한 주제 보고 보고서 사용 활용 제시 조건 기준 변화 차이 영향 관계 특징 효과 필요 중요 새로 같은 학기 학년 학급 반에 매우 꼼꼼 성실 적극 주도 협력 협업 태도가 각각 두 세 한 후 뒤 때 등 및 수 것 점").split(" "));
 const shpToks = s => { const v = new Set(); for (const w of String(s).split(/[\s·,/]+/)){ const x = w.replace(/[^가-힣A-Za-z0-9]/g,"").toLowerCase(); if (x.length < 2) continue; const k = x.slice(0,2); if (!SHP_STOP.has(k) && !SHP_STOP.has(x)) v.add(k); } return v; };
 // 말머리: 새 활동을 꺼내는 꼴('중화 반응 활동에서는', '○○ 단원에서', '2학기에는', '~을 주제로')
@@ -5567,7 +5577,7 @@ function shpCalc(text, area, subject, ai){
   const chars = t.replace(/\n/g,"").trim().length, r = {n, chars, sents, tips:[], main:0, sub:0, evals:0, by:"", skip:false, acts:[]};
   if (!n || chars < 60 || /특이사항\s?없음/.test(t) && chars < 80 || /활동\s?내용이\s?없음/.test(t) && chars < 80){ r.skip = true; return r; }
   r.avg = Math.round(sents.reduce((a, s) => a+s.len, 0)/n); r.max = Math.max(...sents.map(s => s.len));
-  r.lo = Math.max(1, Math.floor(chars/100)); r.hi = Math.max(3, Math.ceil(chars/60));
+  r.lo = Math.max(1, Math.floor(chars/120)); r.hi = Math.max(3, Math.ceil(chars/80));   // 생성기와 같이 한 문장 80~120자(2026-12-23)
   const tip = (kind, w, label, why, s, i) => r.tips.push({kind:"shp-"+kind, cat:SHP_CAT, lv:"info", w, s:s ? s.s : -1, e:s ? s.e : -1, rep:null, label, why, ref:SHP_REF, src:"규칙", id:"xshp-"+kind+(s ? "-"+i+"-"+s.len : "")});
   const no = a => a.map(i => i+1).join("·");
   r.struct = area!=="행특";
@@ -5588,7 +5598,7 @@ function shpCalc(text, area, subject, ai){
     if (multi.size) tip("multi", 1, "한 문장에 활동 여러 개", "문장 "+no([...multi])+"에 서로 다른 활동이 묶여 있어요. 활동 이름만 늘어놓은 것처럼 보이니 하나만 남기거나 나눠 써요.");
     if (r.evals >= 2) tip("eval", r.evals >= 3 || r.evals*2 > n ? 1 : 0, "평가만 하는 문장 "+r.evals+"개", "문장 "+no(sents.map((s, i) => s.ev ? i : -1).filter(i => i >= 0))+"은 한 일 없이 태도·역량만 말하는 것으로 보여요. 평가 문장은 하나로 줄이고, 그렇게 볼 근거가 된 행동을 써요.");
   }
-  sents.forEach((s, i) => { if (s.len > SHP_LONG) tip("len", s.len > SHP_XLONG ? 1 : 0, "긴 문장 "+s.len+"자(문장 "+(i+1)+")", "한 문장은 60~100자가 읽기 좋아요. 두 문장으로 나누거나 겹치는 말을 줄여요.", s, i); });
+  sents.forEach((s, i) => { if (s.len > SHP_LONG) tip("len", s.len > SHP_XLONG ? 1 : 0, "긴 문장 "+s.len+"자(문장 "+(i+1)+")", "한 문장은 80~120자가 알맞아요. 두 문장으로 나누거나 겹치는 말을 줄여요.", s, i); });
   if (n > r.hi && n >= 5) tip("many", 1, "문장 "+n+"개 — 짧게 끊긴 글", "약 "+chars+"자면 "+r.lo+"~"+r.hi+"문장이 알맞아요. 지금은 한 문장이 평균 "+r.avg+"자라 토막글로 읽혀요. 까닭과 결과로 이어지는 문장끼리 합쳐요.");
   else if (n < r.lo) tip("few", 1, "문장 "+n+"개 — 한 문장이 길어요", "약 "+chars+"자면 "+r.lo+"~"+r.hi+"문장이 알맞아요. 지금은 한 문장이 평균 "+r.avg+"자예요. 문장을 나눠요.");
   // 같은 끝말 세 번 넘게 이어짐
@@ -6342,7 +6352,7 @@ function ckPaintShape(box, en){
   box.append(el("ol",{class:"ck-shp-l"}, ...r.sents.map((s, i) => { const a = r.struct ? r.acts[s.act] : null, k = !a ? "" : s.ev ? "k-ev" : "k-"+a.kind;
     return el("li",{class:k}, el("span",{class:"ck-shp-k", text:(i+1)+(a ? " · "+(s.ev ? "평가만" : nm.get(s.act)) : "")}), el("span",{class:"ck-shp-t"}, s.t, a && a.name && a.idx[0]===i ? el("small",{text:"활동: "+a.name}) : null),
       el("span",{class:"ck-shp-n"+(s.len > SHP_XLONG ? " bad" : s.len > SHP_LONG ? " warn" : "")}, el("i",{style:"width:"+Math.min(100, Math.round(100*s.len/SHP_XLONG))+"%"}), el("b",{text:s.len+"자"}))); })));
-  box.append(el("p",{class:"ck-muted ck-final-note", text:"한 문장은 60~100자, 중심 활동 하나(긴 글은 둘까지)와 짧은 문장 한두 개, 평가만 하는 문장 하나가 알맞아요. "+(r.struct ? (r.by==="AI" ? "활동은 AI 2차 점검이 나눈 것이에요." : "활동은 말머리와 낱말로 어림해 나눈 것이라 틀릴 수 있어요. AI 2차 점검을 하면 AI가 읽고 다시 나눠요.") : "행동특성은 활동 구성을 보지 않고 문장 길이·수만 봐요.")}));
+  box.append(el("p",{class:"ck-muted ck-final-note", text:"한 문장은 80~120자, 중심 활동 하나(긴 글은 둘까지)와 짧은 문장 한두 개, 평가만 하는 문장 하나가 알맞아요. "+(r.struct ? (r.by==="AI" ? "활동은 AI 2차 점검이 나눈 것이에요." : "활동은 말머리와 낱말로 어림해 나눈 것이라 틀릴 수 있어요. AI 2차 점검을 하면 AI가 읽고 다시 나눠요.") : "행동특성은 활동 구성을 보지 않고 문장 길이·수만 봐요.")}));
 }
 function ckPaintFinal(box, en){
   const fin = chkFinal(en), base = en.orig != null ? en.orig : en.text;
@@ -6803,7 +6813,7 @@ const GUIDE_EXTRA = [   // 정규식 규칙 밖에서 점검하는 것
   {cat:"문장·구성", lv:"info", label:"중심 활동·짧은 문장 수", why:"중심 활동 3개 이상이거나, 짧게만 쓴 활동이 3개 이상이면 알려요. 중심 하나(약 450자 이상이면 둘까지)와 짧은 문장 한두 개가 알맞아요. 행특은 보지 않아요.", ref:"글쓰기 권장(규정 아님)"},
   {cat:"문장·구성", lv:"info", label:"한 문장에 활동 여러 개", why:"서로 다른 활동을 한 문장에 묶어 늘어놓았어요.", ref:"글쓰기 권장(규정 아님)"},
   {cat:"문장·구성", lv:"info", label:"평가만 하는 문장", why:"한 일 없이 태도·역량만 말하는 문장이 2개 이상이에요. 하나면 충분해요.", ref:"글쓰기 권장(규정 아님)"},
-  {cat:"문장·구성", lv:"info", label:"긴 문장", why:"한 문장이 120자를 넘어요(160자를 넘으면 ‘다듬기’로 셈). 60~100자가 읽기 좋아요.", ref:"글쓰기 권장(규정 아님)"},
+  {cat:"문장·구성", lv:"info", label:"긴 문장", why:"한 문장이 150자를 넘어요(180자를 넘으면 ‘다듬기’로 셈). 80~120자가 알맞아요.", ref:"글쓰기 권장(규정 아님)"},
   {cat:"문장·구성", lv:"info", label:"문장 수", why:"글자 수 ÷ 100 ~ 글자 수 ÷ 60 개가 알맞아요. 500자면 5~9문장.", ref:"글쓰기 권장(규정 아님)"},
   {cat:"문장·구성", lv:"info", label:"같은 끝말 연속", why:"같은 말로 끝나는 문장이 4개 이상 이어져요.", ref:"글쓰기 권장(규정 아님)"},
   {cat:"문장·구성", lv:"info", label:"분량이 적은 편", why:"최대 분량의 45%보다 적어요. 쓸 사실이 없으면 그대로 둬요.", ref:"글쓰기 권장(규정 아님)"},
