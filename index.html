@@ -1807,7 +1807,7 @@ function opinionBox(s, stu){
   const k = sitOf(s, stu); if (!k) return null;
   const op = (actsOf(stu) && stu.acts.op) || {}, asks = asksOf(s, stu), kids = [];
   const eb = neisBytes(stu.essay), tg = tierTarget(s, stu);
-  const text = k==="wait" ? (stu.acts ? "소감문이 바뀌었어요. 다시 분석하면 의견을 새로 남겨요." : autoFlow() && mode!=="none" ? "소감문 칸을 벗어나거나 생성할 때 AI가 읽고 의견을 남겨요." : "‘소감문 의견·추천’을 누르면 AI가 읽고 의견을 남겨요.")+(eb < tg*0.3 ? " 소감문이 짧은 편이에요(목표의 "+Math.round(eb/tg*100)+"%)." : "") : op.t || SIT_WHY[k]+".";
+  const text = k==="wait" ? (stu.acts ? "소감문이 바뀌었어요. 다시 분석하면 의견을 새로 남겨요." : mode!=="none" ? (OP_TRIED.get(stu.id)===actsKey(stu) && !opBusy ? "의견을 남기지 못했어요. ‘의견 보기’를 눌러 다시 읽어 주세요." : "AI가 곧 읽고 의견을 남겨요.") : "AI를 연결하면 소감문을 읽고 의견을 남겨요.")+(eb < tg*0.3 ? " 소감문이 짧은 편이에요(목표의 "+Math.round(eb/tg*100)+"%)." : "") : op.t || SIT_WHY[k]+".";
   kids.push(el("p",{}, el("b",{class:"op-tag k-"+k, title:SIT_WHY[k], text:SITS[k]}), " "+text));
   if (asks.length) kids.push(el("div",{class:"op-q"}, el("b",{text:"더 물어볼 것"}), el("ul",{}, ...asks.map(q=>el("li",{text:q}))), el("button",{class:"sm",title:"학생에게 보낼 질문을 복사해요",onclick:e=>copyText(asks.join("\n"), e.target)},"질문 복사")));
   if (op.x && op.x.length) kids.push(el("p",{}, el("b",{text:"빼고 써요 "}), op.x.join(" · ")+" — 생기부에 쓸 수 없는 내용이에요."));
@@ -1827,29 +1827,36 @@ function applyAuto(s, stu){ const xs = actsOf(stu); if (s.cat!=="행특" && xs &
 function syncCard(stu){ const c = document.querySelector('.stu[data-id="'+stu.id+'"]'); if (c && c._sync) c._sync(); }
 const OP_WAIT = new Map(); let opTimer = 0, opBusy = false;
 // 카드에 직접 쓴 소감문: 칸을 벗어나면 잠깐 모았다가 화면을 새로 그리지 않고 조용히 읽음(다른 칸에 쓰던 글이 끊기지 않게)
+// 2026-12-23 사용자 '소감문이 작성되어 있는 학생은 자동으로 내용에 대한 분석이 될 수 있도록': 직접 고르기·자동 진행 모두 소감문 의견(분석)은 저절로.
+//   자동 진행일 때만 분석 결과로 분량을 바꿈(applyAuto). 같은 소감문이 이번에 한 번 실패하면 다시 보내지 않음(요청이 되풀이되지 않게) — 카드의 ‘의견 보기’로는 언제든
+const OP_TRIED = new Map(); let opOff = "";
 function queueOpinion(s, stu){
-  if (!autoFlow() || mode==="none" || charCount(stu.essay)<20 || actsOf(stu)) return;
+  if (opOff || mode==="none" || charCount(stu.essay)<20 || actsOf(stu) || OP_TRIED.get(stu.id)===actsKey(stu)) return;
   OP_WAIT.set(stu.id, s.id); clearTimeout(opTimer); opTimer = setTimeout(runOpinions, 1500);
 }
+// 탭을 열거나 학생을 넣으면: 소감문이 있는데 아직 안 읽은 학생을 모두 줄 세움
+function sweepOpinions(s){ if (!s || opOff || mode==="none") return; s.students.forEach(x=>queueOpinion(s, x)); }
 async function runOpinions(){
-  if (!OP_WAIT.size || !autoFlow()){ OP_WAIT.clear(); return; }
+  if (!OP_WAIT.size || opOff || mode==="none"){ OP_WAIT.clear(); return; }
   if (opBusy || running){ clearTimeout(opTimer); opTimer = setTimeout(runOpinions, 3000); return; }
   const sid = [...OP_WAIT.values()][0], s = state.subjects.find(x=>x.id===sid), ids = [...OP_WAIT].filter(([,v])=>v===sid).map(([k])=>k);
   ids.forEach(k=>OP_WAIT.delete(k));
   const list = s ? s.students.filter(x=>ids.includes(x.id) && x.essay.trim() && !actsOf(x)) : [];
+  list.forEach(x=>OP_TRIED.set(x.id, actsKey(x)));
   if (list.length){
     opBusy = true;
     if (!running) setStatus("소감문을 읽는 중… "+list.map(x=>x.name||x.sid||"학생").join(", "));
     const r = await analyzeCore(s, list, new AbortController().signal, ()=>{});
     opBusy = false;
-    list.forEach(x=>{ if (!x.result.trim() && !working.has(x.id)) applyAuto(s, x); }); save();
+    if (r.kind==="limit" || r.kind==="fatal"){ opOff = r.stop; OP_WAIT.clear(); }   // 키 문제·한도: 이번에는 더 보내지 않음
+    if (autoFlow()) list.forEach(x=>{ if (!x.result.trim() && !working.has(x.id)) applyAuto(s, x); }); save();
     if (!running){ list.forEach(syncCard); drawSitBar(); updateGenCount(); setStatus(r.stop ? "의견을 남기지 못했어요 — "+r.stop : r.ok ? "소감문 의견을 "+r.ok+"명 남겼어요." : "의견을 남기지 못했어요. 카드의 ‘의견 보기’를 눌러 주세요.", r.ok ? "good" : "bad"); }
   }
   if (OP_WAIT.size) opTimer = setTimeout(runOpinions, 500);
 }
 function setAuto(s, on){
   setPref("autoFlow", on);
-  if (!on){ OP_WAIT.clear(); renderPanel(); setStatus("직접 고르기: 의견과 추천은 단추를 누를 때만 하고, 분량은 고른 대로 써요.","good"); return; }
+  if (!on){ renderPanel(); setStatus("직접 고르기: 소감문 의견은 저절로 남기고, 구성·분량은 고른 대로 써요.","good"); return; }
   s.students.forEach(x=>{ if (!x.result.trim()) applyAuto(s, x); }); save(); renderPanel();
   setStatus("자동 진행: 소감문을 넣으면 의견을 남기고, 추천한 구성·분량으로 써요. 직접 고른 값은 그대로 둬요.","good");
   const list = s.students.filter(x=>x.essay.trim() && !x.result.trim() && !actsOf(x));
@@ -1894,10 +1901,17 @@ function maskRoster(t, s, mark="○○"){
   }
   return t;
 }
+// 소감문 의견은 저절로 보내므로(2026-12-23) 학교 이름·날짜·주소도 점검기의 AI용 가림(chkMaskAI)으로 한 번 더 — 못 가리면 보내지 않음(코덱스 40차)
+const CK_DATE = /(?<!\d)(?:19|20)\d{2}\s?(?:년\s?\d{1,2}\s?월(?:\s?\d{1,2}\s?일)?|[.\-\/]\s?\d{1,2}\s?[.\-\/]\s?\d{1,2}\.?)(?!\d)|(?<!\d)\d{1,2}\s?월\s?\d{1,2}\s?일/g;   // 2026년 6월 7일·2026. 6. 7.·2026-06-07·6월 7일(소수 3.5 같은 것은 그대로)
+// 탭 소감문 어디든 정식 이름(○○중학교·○○고등학교·○○초등학교)으로 나온 학교는 약칭(○○중에서·○○고)까지 가림(코덱스 41차)
+const ckSchoolsIn = s => [...new Set(s.students.flatMap(x => [...String(x.essay||"").replace(/\s+/g," ").matchAll(/((?:[가-힣]+\s){0,3}[가-힣]+?)\s?(?:여자\s?)?(고등학교|중학교|초등학교)/g)].flatMap(m => { const w = m[1].split(/\s+/); return w.map((_, k) => w.slice(k).join("")+m[2]); })))];   // 띄어 쓴 이름(한빛 반도체 마이스터고등학교)은 뒤쪽 낱말 묶음마다(코덱스 43차)
+const ckEssayAI = (t, schools=[]) => chkMaskAI(String(t).replace(/\r\n?/g, "\n").replace(/[^\S\n]+/g, " ").replace(/ ?\n ?/g, "\n"), {schools}).replace(CK_DATE, "(날짜)");
 async function analyzeCore(s, list, signal, onStatus){
+  if (typeof chkMaskAI!=="function") return {ok:0, stop:"개인정보 가림을 준비하지 못해 소감문을 보내지 않았어요. ", kind:"fatal"};
   // 요청 수를 아끼려고 소감문 여러 개를 한 번에(6명 또는 6,000자까지, 그보다 긴 소감문은 혼자 통째로)
   const groups = []; let g = [], len = 0;
-  for (const x of list){ const t = maskRoster(maskEssay(x.essay, x), s); if (g.length && (g.length>=6 || len+t.length>6000)){ groups.push(g); g = []; len = 0; } g.push({x, t, h:actsKey(x)}); len += t.length; }
+  const sch = ckSchoolsIn(s);
+  for (const x of list){ const t = ckEssayAI(maskRoster(maskEssay(x.essay, x), s), sch); if (g.length && (g.length>=6 || len+t.length>6000)){ groups.push(g); g = []; len = 0; } g.push({x, t, h:actsKey(x)}); len += t.length; }
   if (g.length) groups.push(g);
   let done = 0, ok = 0, stop = "", kind = "";
   for (const gr of groups){
@@ -2624,6 +2638,7 @@ function updateSum(card, stu, issues){
 
 function renderPanel(){
   const s = cur(), p=$("#panel"); p.replaceChildren();
+  setTimeout(()=>sweepOpinions(cur()), 0);   // 소감문이 있는 학생은 저절로 의견(2026-12-23)
   if (s && s.id!==state.active) state.active = s.id;
   if (!s){
     p.append(el("div",{class:"welcome"},
@@ -2768,7 +2783,7 @@ function renderPanel(){
           setStatus("체크한 학생 "+xs.length+"명의 수준을 ‘"+v+"’(으)로 바꿨어요.","good"); }},
         el("option",{value:"-",selected:true},"체크한 학생 수준…"), ...LEVELS.map(v=>el("option",{value:v},v))),
       el("button",{id:"actsAll",disabled: mode==="none" || !!running || !nActs, title:"AI가 소감문마다 읽고 어떤 상황인지 의견을 남기고, 알맞은 구성과 분량을 추천해요", onclick:()=>analyzeActs(s, s.students.filter(x=>x.essay.trim() && !actsOf(x)))},"소감문 의견·추천"+(nActs ? " ("+nActs+"명)" : "")),
-      el("div",{class:"seg",id:"flowSeg",title:"자동 진행: 소감문을 넣으면 AI로 보내 의견을 남기고, 추천한 구성·분량으로 써요. 직접 고른 값은 그대로 둬요.\n직접 고르기: 의견은 단추를 누를 때만, 분량은 고른 대로"},
+      el("div",{class:"seg",id:"flowSeg",title:"소감문 의견은 두 방식 모두 저절로 남겨요.\n자동 진행: 추천한 구성·분량으로 써요. 직접 고른 값은 그대로 둬요.\n직접 고르기: 구성·분량은 고른 대로"},
         ...[[false,"직접 고르기"],[true,"자동 진행"]].map(([v,t])=>el("button",{class:autoFlow()===v?"on":"",disabled:!!running,"aria-pressed":String(autoFlow()===v),onclick:()=>{ if (autoFlow()!==v) setAuto(s, v); }}, t))),
       genModeSel, genBtn)
   ));
