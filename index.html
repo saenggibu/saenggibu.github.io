@@ -909,8 +909,10 @@ const CATS = [
 ];
 const catOf = k => CATS.find(c=>c.key===k) || CATS[0];
 const TIERS = {"상":1, "중":0.8, "하":0.6};
-// 분량 맞춤 폭: 목표(최대 × 상·중·하)의 80% ~ 103%(나이스 최대는 넘지 않음). 2026-12-22 하한 95 → 80%: 꽉 채우게 하면 활동을 늘어놓고 없는 내용을 덧붙임(문서/검토_20261222_나열문제.md)
-const LEN_LO = 0.8, LEN_HI = 1.03;
+// 분량 맞춤 폭: 목표(최대 × 상·중·하)의 90% ~ 103%(나이스 최대는 넘지 않음). 2026-12-22 하한 95 → 80%(활동 나열·지어내기), 2026-12-24 80 → 90%(사용자 '적게 출력된다는 의견, 상중하 분량을 준수'):
+//   하한 80%면 상(80~100)이 중(80)과 겹쳐 고른 분량이 안 지켜졌음. 90%면 상 90~100 · 중 72~82 · 하 54~62%로 서로 안 겹침
+// REC_LO: 자동 진행의 분량 추천 기준(예전 그대로 0.8 — 하한을 올렸다고 추천이 더 짧아지지 않게). CH_B: 생기부 글 한 글자(공백 포함)의 바이트 실측 약 2.4~2.45(예전 2.6 은 글자 수를 6% 적게 청했음)
+const LEN_LO = 0.9, LEN_HI = 1.03, REC_LO = 0.8, CH_B = 2.45;
 // 문단 수: 탭마다 두 문단(기본) 또는 한 문단
 const paraN = s => s && Number(s.paras)===1 ? 1 : 2;
 // 학생마다 문단 수를 따로 정할 수 있음(stu.paras 1·2, 비우면 탭 설정)
@@ -1293,7 +1295,7 @@ function auditDraft(text, ctx={}){
   if (refusalOf(t)) add("must", "생기부 문장이 아님(AI 설명·거절)", "생기부 본문 대신 쓰기를 보류하거나 자료를 요청하는 설명이 들어감. 설명·요청 없이, 소감문에 있는 사실만으로 생기부 본문을 쓸 것.", "refuse");
   const paras = t.split("\n").filter(x=>x.trim()).length, want = ctx.paras===1 ? 1 : 2;
   if (paras!==want) add("must", "문단 "+paras+"개("+want+"개로)", want===1 ? "줄바꿈 없이 한 문단으로 쓸 것(지금 "+paras+"문단)." : "정확히 두 문단으로 쓸 것(지금 "+paras+"문단). 문단 사이 줄바꿈은 한 번만.", "para");
-  // 분량: 목표(상·중·하)의 80~103% 밖이면 표시(ctx.target 을 준 곳에서만)
+  // 분량: 목표(상·중·하)의 90~103% 밖이면 표시(ctx.target 을 준 곳에서만)
   if (ctx.target){
     const b = neisBytes(t), pct = Math.round(b/ctx.target*100);
     if (b < ctx.minB) issues.push({level:"soft", len:true, kind:"len", label:"분량 모자람(목표의 "+pct+"%)", fix:lenFix(t, ctx)});
@@ -1375,7 +1377,7 @@ const REFUSE_AGAIN = "[다시 요청] 앞의 답은 생기부 본문이 아니�
 // 분량 고칠 말: 이 글의 바이트/글자 비율로 목표 글자 수를 셈(AI 는 바이트를 못 세므로 글자 수로)
 function lenGoal(text, ctx){
   const b = neisBytes(text), n = charCount(text), r = n ? b/n : 2.6;
-  return {b, n, goal: Math.round((ctx.minB+ctx.cap)/2/r), lo: Math.round(ctx.minB/r), hi: Math.round(ctx.cap/r)};   // 목표는 허용 폭(80%~상한)의 가운데 — 상한에 딱 맞추게 하면 넘쳐서 문장이 잘렸음
+  return {b, n, goal: Math.round((ctx.minB+ctx.cap)/2/r), lo: Math.round(ctx.minB/r), hi: Math.round(ctx.cap/r)};   // 목표는 허용 폭(90%~상한)의 가운데 — 상한에 딱 맞추게 하면 넘쳐서 문장이 잘렸음
 }
 function lenFix(text, ctx){
   const g = lenGoal(text, ctx), d = Math.abs(g.goal-g.n);
@@ -1593,7 +1595,7 @@ function guideForLevel(text, level){
 // 첫 초안이 청한 양의 몇 배로 왔는지를 AI(모델)별로 이 브라우저에 기억해(prefs.lenCal) 다음 첫 요청의 글자 수에 반영. 엑셀 modGen LenCalK·LenCalNote 와 같은 셈
 // 2026-12-01 재검수: ① 표본 하나로 끝값까지 가지 않게 늘 1 에서 출발해 30%씩만 옮기고 폭도 0.85~1.25 로 좁힘(짧은 소감문 학생이 앞에 몰려도 뒤 학생에게 너무 길게 청하지 않게)
 // ② 저장값이 깨져 있으면(객체가 아님·k 가 범위 밖) 없는 것으로 보고 새로 배움, 어떤 경우에도 생성을 멈추지 않음 ③ 열쇠(회사)는 요청을 시작할 때 정해 둠(ctx.calKey·ctx.prov)
-const LENK_MIN = 1, LENK_MAX = 1.25;   // 바닥 1(2026-12-22): 짧게 쓰는 AI 에게 더 길게 청하지 않음 — 쓸 사실이 떨어지면 맺는 것이 맞음. 길게 쓰는 AI 에게만 덜 청함
+const LENK_MIN = 0.95, LENK_MAX = 1.25;   // 바닥 1 → 0.95(2026-12-24): 짧게 쓰는 AI 에게는 조금만 더 길게 청하고(더 내리면 청한 대로 썼을 때 상한을 넘어 잘림 — 코덱스 61차), 나머지는 문장 더하기가 채움
 function lenCalKey(){ return mode==="claude" ? "claude-screen" : mode==="key" ? curProv()+":"+((curProv()==="gemini" && modelOverride) || curModel()) : "none"; }
 function lenCalAll(){ const a = prefs().lenCal; return a && typeof a==="object" && !Array.isArray(a) ? a : {}; }
 function lenCalGet(key){
@@ -1669,7 +1671,7 @@ function trimKeepEnd(text, ctx){
   if (neisBytes(nres) <= ctx.cap) return nres;
   return neisBytes(res) <= ctx.cap ? res : trimToMaxBytes(res, ctx.cap-2);
 }
-// 넘친 글 맞추기(빠르게): ① 가운데 문장 하나를 빼서 목표 폭(80%~상한) 안에 들면 그대로(AI 없이)
+// 넘친 글 맞추기(빠르게): ① 가운데 문장 하나를 빼서 목표 폭(90%~상한) 안에 들면 그대로(AI 없이)
 // ② 조금만 넘쳐서 문장을 빼면 모자라게 되면, 가장 긴 문장 둘을 AI 가 넘친 만큼만 줄여 쓰게 함(다른 문장은 그대로) ③ 그것도 안 되면 ①의 결과
 async function shrinkToFit(ctx, text, signal, onRetry){
   if (neisBytes(text) <= ctx.cap) return text;
@@ -1766,9 +1768,9 @@ function recommendShape(list, target){
   const amount = mains.reduce((a,x)=>a+actCore(x)*65, 0) + subs.length*60 + 60;   // 쓸 사실의 양(글자): 적힌 것 하나에 65자, 짧은 문장 60자, 맺음 60자
   return {main, sub, mains, subs, xs, amount, own:!!own, deep: xs.filter(actDeep).length};
 }
-// 분량 추천: 긴 쪽부터 보아 쓸 사실이 그 분량의 하한(80%)을 채우는 첫 단계
+// 분량 추천: 긴 쪽부터 보아 쓸 사실이 그 분량의 80%(REC_LO)를 채우는 첫 단계
 function recommendTier(list, base){
-  for (const t of ["상","중"]){ const g = base*TIERS[t]; if (recommendShape(list, g).amount >= g/2.6*LEN_LO) return t; }
+  for (const t of ["상","중"]){ const g = base*TIERS[t]; if (recommendShape(list, g).amount >= g/2.6*REC_LO) return t; }
   return "하";
 }
 const SHAPE_MAIN2_MIN = 450;   // 중심 둘은 약 450자(활동 하나에 200자쯤)부터
@@ -2006,13 +2008,13 @@ function genContext(subj, stu){
   const minB = Math.round(target*LEN_LO);
   const cap = Math.min(max, Math.round(target*LEN_HI));
   const paras = parasFor(subj, stu);
-  const minC = Math.round(minB/2.6), maxC = Math.round(target/2.6);
-  // 분량 자동 보정: 허용 폭(80%~상한)의 가운데를 기준으로, 이 AI 가 청한 글자 수의 몇 배를 써 왔는지(lenCalK)로 나눔
+  const minC = Math.round(minB/CH_B), maxC = Math.round(target/CH_B);
+  // 분량 자동 보정: 허용 폭(90%~상한)의 가운데를 기준으로, 이 AI 가 청한 글자 수의 몇 배를 써 왔는지(lenCalK)로 나눔
   const calKey = lenCalKey(), prov = mode==="key" ? curProv() : mode;   // 보정 열쇠는 요청을 시작할 때 정함
   const lenF = ((minB+cap)/2/target) / lenCalK(calKey);
-  // 청하는 글자 수(2026-12-22): 아래 끝은 목표의 86%(AI 가 조금 짧게 써도 하한 80% 안), 넉넉할 때 96%, 위 끝은 상한 바로 아래. 문장은 한 문장 80~120자로 적게(2026-12-23 60~100자에서 늘림. 예전 55자씩 9~11문장은 활동을 한 줄씩 늘어놓게 했음)
+  // 청하는 글자 수(2026-12-24): 아래 끝은 목표의 94%(AI 가 조금 짧게 써도 하한 90% 안), 넉넉할 때 97%, 위 끝은 상한 바로 아래. 문장은 한 문장 80~120자로 적게(2026-12-23 60~100자에서 늘림. 예전 55자씩 9~11문장은 활동을 한 줄씩 늘어놓게 했음)
   const lk = lenCalK(calKey);
-  const askGoal = Math.round(maxC*0.96/lk), askLo = Math.round(maxC*0.86/lk), askHi = Math.round(cap/2.6*0.98/lk);
+  const askHi = Math.round(cap/CH_B*0.99/Math.max(1, lk)), askLo = Math.min(Math.round(maxC*0.94/lk), askHi-Math.round(askHi*0.02)), askGoal = Math.min(Math.round(maxC*0.97/lk), askHi-Math.round(askHi*0.01));   // 짧게 쓰는 AI 에게 더 청해도 상한 글자 수는 안 넘김(코덱스 62차)
   // 문장 길이(2026-12-23 사용자 '문장 길이… 짧아 보이는데 괜찮나' → '좀 더 길었으면'): 한 문장 80~120자. 문장 수는 청하는 글자 수로 셈 — 아래 끝 120자씩, 위 끝 80자씩. 엑셀 GenContext 와 같은 셈
   //   짧은 글(코덱스 48차: 300B·분량 하는 60~70자)은 분량이 먼저 — 두 문단이면 문장 둘 이상, 한 문장 길이는 분량을 문장 수로 나눈 만큼으로 낮춤
   const sentences = Math.max(paras===1 ? 1 : 2, Math.ceil(askLo/120)), sentHi = Math.max(sentences, Math.floor(askHi/80));
@@ -2029,7 +2031,7 @@ function genContext(subj, stu){
   const variety = varietyNote(stu.essay);
   // 소감문이 짧아도(목표의 30% 미만) 분량은 목표(분량 상·중·하)대로 채운다(사용자 10-23) — 대신 소감문 안에서 채우는 방법을 알려 지어내기를 막음
   const thin = neisBytes(stu.essay||"") < target*0.3;
-  const lengthRule = "[분량 - 반드시 지킬 것] 공백 포함 "+askLo+"~"+askHi+"자(나이스 "+target+"바이트)로 쓰세요. "+askHi+"자를 넘기지 마세요(넘치면 문장이 잘립니다). 쓸 사실이 넉넉하면 "+askGoal+"자 가까이 쓰고, 사실이 떨어지면 되풀이하지 말고 "+askLo+"자에서 맺으세요. "+sentRule+(subj.cat==="행특" ? "분량이 짧으니 대표 장면 한두 개를 깊이 있게 쓰고, 활동을 나열하지 마세요." : "고른 주제의 과정과 판단을 충분히 풀어 쓰세요.")
+  const lengthRule = "[분량 - 반드시 지킬 것] 공백 포함 "+askLo+"~"+askHi+"자(나이스 "+target+"바이트)로 쓰세요. "+askHi+"자를 넘기지 마세요(넘치면 문장이 잘립니다). "+askGoal+"자 안팎이 가장 좋고, "+askLo+"자보다 짧으면 안 됩니다. 쓸 사실이 모자라 보여도 짧게 맺지 말고, 고른 활동에서 소감문에 있는 까닭·방법·자료·판단·고친 점을 더 자세히 풀어 분량을 지키세요. 같은 말을 되풀이해 늘리지는 마세요. "+sentRule+(subj.cat==="행특" ? "분량이 짧으니 대표 장면 한두 개를 깊이 있게 쓰고, 활동을 나열하지 마세요." : "고른 주제의 과정과 판단을 충분히 풀어 쓰세요.")
     + (thin ? " "+thinFill(subj.cat) : "") + " 분량을 채우려고 새 사실·장면을 만들거나 평가·꾸밈말을 부풀리지 마세요.";
   const shape = shapeOf(subj, stu), focus = shape ? "\n\n" + focusRules(shape) : "";
   const system = baseText + "\n\n" + variety + (levelText ? "\n\n" + levelText : "") + "\n\n" + lengthRule + focus + (paras===1 ? "\n\n" + PARA_ONE : "");
@@ -2217,7 +2219,7 @@ function fixBetter(before, after, ctx, kinds){
 // 글 전체를 다시 쓰게 하면 길이가 흔들리고 좋은 문장도 바뀌어서, 모자란 글자 수만큼 새 문장만 받아(JSON) 문단마다 끝 문장 앞에 끼운다.
 // 받아들이는 조건: 꼭 고칠 것이 늘지 않고(mustCounts), 분량이 목표에 더 가까워질 때. 넘치면 더하는 문장 수를 줄임(원래 문장은 안 자름 — 2026-12-01)
 function addMoreAsk(ctx, text){
-  // 더할 양은 허용 폭(80%~상한)의 가운데까지만(2026-12-22: 예전엔 상한 바로 아래까지 50자짜리 새 문장으로 채워 활동·평가가 늘어났음)
+  // 더할 양은 허용 폭(90%~상한)의 가운데까지만(2026-12-22: 예전엔 상한 바로 아래까지 50자짜리 새 문장으로 채워 활동·평가가 늘어났음)
   const ps = splitParas(text), g = lenGoal(text, ctx), need = Math.max(0, g.goal - g.n);
   const nAdd = Math.max(1, Math.round(need/100));
   const each = Math.max(Math.min(60, Math.max(25, g.hi - g.n)), Math.min(115, Math.round(need/nAdd))), room = Math.max(each, g.hi - g.n);   // 한 문장 길이와 더할 수 있는 최대 글자 수(상한까지). 더하는 문장도 60자 이상(짧은 문장이 붙지 않게, 2026-12-23)
@@ -2225,8 +2227,8 @@ function addMoreAsk(ctx, text){
   const used = [...new Set(ps.flat().map(finalWord).filter(Boolean))];
   return maskDraft("[문장 더하기 요청]\n아래 [글]은 생기부 글을 문단마다 한 줄에 한 문장씩 적은 것입니다. 분량이 모자라 약 "+need+"자를 더 써야 합니다. 이미 있는 문장은 그대로 두고, 더할 새 문장만 쓰세요.\n"
     + "- " + ps.map((p,i)=>(i+1)+"문단에 "+(per[i]||0)+"문장").filter((x,i)=>per[i]).join(", ") + "(한 문장 "+each+"자 안팎, 더한 문장을 모두 합쳐 "+room+"자를 넘지 않게. 넘으면 더한 문장이 빠집니다). 새 문장은 그 문단의 마지막 문장 바로 앞에 들어갑니다.\n"
-    + "- 글의 중심이 된 활동에서 소감문에 있는데 아직 안 쓴 까닭·방법·자료·판단·고친 점을 바로 앞 문장에 이어지게 풀어 쓰세요. 글에 없는 다른 활동을 새로 끌어오거나, 이미 한 말·평가를 되풀이하지 마세요."+(ctx.thin ? "" : " 더 쓸 사실이 없으면 {} 만 답하세요.")+"\n"
-    + "- 소감문에 없는 활동·결과·숫자·도서·인물은 만들지 마세요. '학생', '대회', '또한'과 금지 서술어(알게 됨, 배움, 생각해 봄, 느낌, 깨달음, 생각함, 이해함, 다짐함, 함양함)를 쓰지 마세요.\n"
+    + "- 글의 중심이 된 활동에서 소감문에 있는데 아직 안 쓴 까닭·방법·자료·판단·고친 점을 바로 앞 문장에 이어지게 풀어 쓰세요. 글에 없는 다른 활동을 새로 끌어오거나, 이미 한 말·평가를 되풀이하지 마세요. 더 쓸 사실이 없으면, 이미 쓴 행동이 과목 개념과 어떻게 이어지는지나 그 행동에서 드러난 역량을 근거와 함께 풀어 쓰세요(새 사실은 만들지 말 것).\n"
+    + "- 소감문에 없는 활동·결과·숫자·도서·인물은 만들지 마세요. 소감문에 없는 숫자·제목·계획이 든 문장은 넣지 않습니다. '학생', '대회', '또한'과 금지 서술어(알게 됨, 배움, 생각해 봄, 느낌, 깨달음, 생각함, 이해함, 다짐함, 함양함)를 쓰지 마세요.\n"
     + "- 끝맺음은 ~함/~임/~됨/~보임/~드러남/~지님 같은 명사형으로 하되 앞뒤 문장과 겹치지 않게 하고 '~다.'로 끝내지 마세요. [이미 쓴 서술어]는 다시 쓰지 마세요.\n\n"
     + (used.length ? "[이미 쓴 서술어]\n" + used.join(", ") + "\n\n" : "")
     + "[학생 소감문]\n\"\"\"\n" + ctx.essay + "\n\"\"\"\n\n[글]\n" + ps.map((p,i)=>"("+(i+1)+"문단)\n"+p.map(s=>maskDraft(s, ctx)).join("\n")).join("\n")
@@ -2234,7 +2236,16 @@ function addMoreAsk(ctx, text){
 }
 // maxAdd 를 주면 더하는 문장을 그 수까지만(많이 더한 문단의 뒤 문장부터 덜어 냄) — 넘칠 때 원래 문장을 자르지 않고 더하는 문장을 줄이려고
 // keep(숫자)를 주면 더할 문장 후보(1문단 것부터 차례로 0,1,2…번) 가운데 그 비트가 켜진 것만 넣음 — addMore 가 상한 안에서 가장 알맞은 조합을 고를 때 씀(2026-12-01 재검수)
-function applyAddMore(text, data, maxAdd, keep, info){
+// 소감문에 근거가 없는 숫자·제목·계획(auditDraft 의 digits·titles·plan 과 같은 규칙). 분량을 채우는 문장에 들어 있으면 그 문장을 안 씀(코덱스 61차). 엑셀 IsBaseless 와 같음
+function baselessItems(t, essay){
+  essay = String(essay||""); if (!essay.trim()) return [];
+  const nums = s => (s.match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>x.replace(/,/g,"")), sq = s => s.replace(/\s/g,""), have = new Set(nums(essay));
+  const out = nums(t).filter(n=>!have.has(n));
+  for (const m of t.matchAll(/[『《「<]([^』》」>\n]{2,40})[』》」>]/g)) if (!sq(essay).includes(sq(m[1]))) out.push(m[1]);
+  if (PLAN_RE.test(t)) out.push("계획");   // 계획·후속 탐구는 소감문에 다른 계획이 있어도 분량 채우기에는 안 씀(코덱스 62차)
+  return [...new Set(out)];
+}
+function applyAddMore(text, data, maxAdd, keep, info, essay){
   const ps = splitParas(text);
   const key = x => String(x).replace(/[\s.,!?·'"‘’“”]/g,"");
   const seen = new Set(ps.flat().map(key)), heads = new Set(ps.flat().map(x=>key(x).slice(0,15)));
@@ -2246,7 +2257,7 @@ function applyAddMore(text, data, maxAdd, keep, info){
     let xs = data[String(i+1)] || data[i+1]; if (typeof xs==="string") xs=[xs];
     xs = (Array.isArray(xs)?xs:[]).map(x=>cleanup(String(x||"")).replace(/\s+/g," ").trim()).filter(x=>x.replace(/[\s.!?]/g,"").length>5)
       .map(x=>/[.!?]$/.test(x) ? x : x+".")
-      .filter(x=>{ const k=key(x); if (seen.has(k) || heads.has(k.slice(0,15))) return false; seen.add(k); heads.add(k.slice(0,15)); return true; });
+      .filter(x=>{ const k=key(x); if (seen.has(k) || heads.has(k.slice(0,15)) || (essay && baselessItems(x, essay).length)) return false; seen.add(k); heads.add(k.slice(0,15)); return true; });
     if (keep !== undefined) xs = xs.filter(()=>{ const on = gi < 8 && ((keep >> gi) & 1); gi++; return !!on; }); else gi += xs.length;
     adds[i] = xs;
   });
@@ -2266,21 +2277,25 @@ function applyAddMore(text, data, maxAdd, keep, info){
 async function stretchMore(ctx, text, g, signal, onRetry){
   const flat = splitParas(text).flat(); if (!flat.length) return text;
   const up = Math.max(6, Math.min(g.goal - g.n, g.lo - g.n + 20));   // 하한을 조금 넘길 만큼만(한 문장에 50자씩 부풀리지 않게)
-  const idx = flat.map((s,i)=>[charCount(s), i]).filter(x=>flat.length===1 || x[1] < flat.length-1).sort((a,b)=>a[0]-b[0]).slice(0, 2).map(x=>x[1]);
+  const idx = flat.map((s,i)=>[charCount(s), i]).filter(x=>(flat.length===1 || x[1] < flat.length-1) && !PLAN_RE.test(flat[x[1]])).sort((a,b)=>a[0]-b[0]).slice(0, 2).map(x=>x[1]);   // 계획이 든 문장은 안 늘림(다른 계획이 붙지 않게, 코덱스 63차)
+  if (!idx.length) return text;
   const T = new Map(idx.map(i=>[i, ["소감문에 있는 방법·자료·과정을 살려 약 "+Math.ceil(up/idx.length)+"자 늘려 쓸 것(소감문에 없는 사실은 만들지 말 것)"]]));
   const cand = applySentenceFix(text, T, parseJsonLoose(await callAI(ctx.system, sentenceFixAsk(ctx, flat, T, true), signal, onRetry, {json:true, maxTokens:3000, used:ctx.used})), ctx.cap, ctx);
   if (!cand.changed) return text;
   const next = normalizeParagraphs(cand.text, ctx.paras), A = assess(text, ctx), B = assess(next, ctx);
   const lenPen = st => (st.bytes<ctx.minB ? (ctx.minB-st.bytes)/ctx.target*100 : 0) + (st.bytes>ctx.cap ? (st.bytes-ctx.cap)/ctx.target*40 : 0);
   if (B.bytes > ctx.cap || mustWorse(mustCounts(text, A, ctx, []), mustCounts(next, B, ctx, [])) || !(lenPen(B) < lenPen(A))) return text;
+  const planN = t => splitParas(t).flat().filter(x=>PLAN_RE.test(x)).length; if (planN(next) > planN(text)) return text;
+  const had = baselessItems(text, ctx.rawEssay); if (baselessItems(next, ctx.rawEssay).some(x=>!had.includes(x))) return text;   // 늘려 쓰다 근거 없는 숫자·제목·계획이 새로 들어오면 안 받음
   return next;
 }
-async function addMore(ctx, text, signal, onRetry){
+// alt: 앞에서 늘려 쓰기가 안 됐을 때 새 문장으로
+async function addMore(ctx, text, signal, onRetry, alt){
   const g0 = lenGoal(text, ctx);
   // 모자란 양(하한까지)이 한 문장보다 적으면 있는 문장을 늘려 씀(2026-12-01 재검수: 예전엔 '상한까지 45자 미만'이라 목표 1500B 에서는 한 번도 안 탐)
-  if (g0.lo - g0.n < 45) return {text: await stretchMore(ctx, text, g0, signal, onRetry)};
+  if (g0.lo - g0.n < 45 && !alt) return {text: await stretchMore(ctx, text, g0, signal, onRetry)};
   const data = parseJsonLoose(await callAI(ctx.system, addMoreAsk(ctx, text), signal, onRetry, {json:true, maxTokens:3000, used:ctx.used}));
-  const info = {}, all = applyAddMore(text, data, undefined, undefined, info);
+  const info = {}, all = applyAddMore(text, data, undefined, undefined, info, ctx.rawEssay);
   if (all===text) return {text};
   // 넘치면 원래 문장을 자르지 않고, 더할 문장 가운데 상한 안에 들면서 가장 길게(목표에 가장 가깝게) 되는 조합을 고름.
   // (2026-12-01 재검수: 예전엔 뒤 문장부터 덜어 내서, 짧은 후보 하나만 넣으면 맞는데도 원래 글로 돌아감)
@@ -2288,7 +2303,7 @@ async function addMore(ctx, text, signal, onRetry){
   if (neisBytes(all) > ctx.cap){
     const m = Math.min(8, info.n||0);   // 실제 후보 수(문장 수 차이로 세면 영문으로 끝난 후보가 붙어 적게 셌음)
     const fits = [];
-    for (let mask=1; mask < (1<<m); mask++){ const t = applyAddMore(text, data, undefined, mask), b = neisBytes(t); if (b <= ctx.cap) fits.push({t, b}); }
+    for (let mask=1; mask < (1<<m); mask++){ const t = applyAddMore(text, data, undefined, mask, undefined, ctx.rawEssay), b = neisBytes(t); if (b <= ctx.cap) fits.push({t, b}); }
     fits.sort((x,y)=>y.b-x.b);
     const A0 = assess(text, ctx), pen = st => (st.bytes<ctx.minB ? (ctx.minB-st.bytes)/ctx.target*100 : 0);
     const okFit = fits.find(f=>{ const B = assess(f.t, ctx); return !mustWorse(mustCounts(text, A0, ctx, []), mustCounts(f.t, B, ctx, [])) && pen(B) < pen(A0); });
@@ -2538,14 +2553,15 @@ async function generateFor(subj, stu, signal, onRetry){
     catch(e){ if (["stop","fatal","limit"].includes(e.kind)){ e.partial = trimmed(best); e.notes = cutIn(e.partial); throw e; } best = trimmed(best); }
     bestSt = assess(best, ctx); bestScore = scoreOf(bestSt, ctx);
   }
-  // 2) 그래도 분량(목표의 80~103%)을 벗어나면: 모자라면 새 문장만 더하고(글 전체를 다시 쓰면 길이가 흔들림), 넘치면 줄여 쓰기(최대 2번, 나아질 때만)
-  for (let round=1; round<=2 && (bestSt.short || bestSt.long); round++){
+  // 2) 그래도 분량(목표의 90~103%)을 벗어나면: 모자라면 새 문장만 더하고(글 전체를 다시 쓰면 길이가 흔들림), 넘치면 줄여 쓰기(최대 3번, 나아질 때만. 못 채우면 다른 방법으로 세 번까지 — 2026-12-24)
+  let lenMiss = 0;
+  for (let round=1; round<=3 && (bestSt.short || (bestSt.long && round<=2)); round++){
     if (!careful && !bestSt.short) break;   // 빠르게: 넘친 글은 위(shrinkToFit)에서 이미 맞춤
     if (bestSt.short){
       let r;
-      try{ r = await addMore(ctx, best, signal, onRetry); }
+      try{ r = await addMore(ctx, best, signal, onRetry, lenMiss>0); }
       catch(e){ if (["stop","fatal","limit"].includes(e.kind)){ e.partial = trimmed(best); e.notes = cutIn(e.partial); throw e; } break; }
-      if (r.text===best) break;
+      if (r.text===best){ lenMiss++; continue; }
       best = r.text; bestSt = assess(best, ctx); bestScore = scoreOf(bestSt, ctx); continue;
     }
     let cand;
@@ -2719,7 +2735,7 @@ function renderPanel(){
       el("div",{style:"display:flex;justify-content:space-between;align-items:center;gap:8px"}, el("span",{text:"탭 이름 (과목·반 등)"}), delTab), nameIn),
     el("label",{class:"f"},"생기부 항목 종류", catSel),
     el("label",{class:"f"},"목표 바이트 (상 기준)", tgtIn, el("span",{class:"hint red",text:"최대 "+max.toLocaleString()+"B("+(s.cat==="세특"?"과목별":"학년 전체 — 학기마다 나눠 쓰면 나눠서")+") · 중 80% · 하 60%"})),
-    el("label",{class:"f"},"문단", paraSel, el("span",{class:"hint",text:"분량은 목표의 80~103%로 맞춰요"}))
+    el("label",{class:"f"},"문단", paraSel, el("span",{class:"hint",text:"분량은 목표의 90~103%로 맞춰요(나이스 최대는 안 넘어요)"}))
   ));
   p.append(lenGuide(s));
 
@@ -2882,7 +2898,7 @@ function lenGuideRows(s){
   return el("table",{class:"limits",id:"lenGuideRows"},
     el("tr",{}, el("th",{text:"분량"}), el("th",{text:"생기부 길이(약)"}), el("th",{text:"이런 소감문에"})),
     ...["상","중","하"].map(t=>{ const g = Math.round(base*TIERS[t]);
-      return el("tr",{}, el("td",{text:t}), el("td",{text:Math.round(g*LEN_LO/2.6/10)*10+"~"+Math.round(Math.min(max, g*LEN_HI)/2.6/10)*10+"자"}), el("td",{text:when[t]})); }));
+      return el("tr",{}, el("td",{text:t}), el("td",{text:Math.round(g*LEN_LO/CH_B/10)*10+"~"+Math.round(Math.min(max, g*LEN_HI)/CH_B/10)*10+"자"}), el("td",{text:when[t]})); }));
 }
 function lenGuide(s){
   return el("details",{class:"len-guide"},
@@ -2890,7 +2906,7 @@ function lenGuide(s){
     lenGuideRows(s),
     el("p",{class:"lg-h",text:"분량을 많이 잡으면 생기는 문제"}),
     el("ol",{}, ...LEN_PROBLEMS.map(([h,t])=>el("li",{}, el("b",{text:h}), " — "+t))),
-    el("p",{class:"lg-tip"}, el("b",{text:"이렇게 하세요 "}), "긴 글이 좋은 글은 아니에요. 소감문이 짧으면 분량을 한 단계 낮추고, 길게 쓰고 싶으면 단추 줄의 ‘소감문 질문지’로 궁금했던 점·고친 점을 더 받은 뒤 다시 생성하세요. 쓸 내용이 떨어지면 목표의 80%쯤에서 글을 맺어요."));
+    el("p",{class:"lg-tip"}, el("b",{text:"이렇게 하세요 "}), "긴 글이 좋은 글은 아니에요. 소감문이 짧으면 분량을 한 단계 낮추고, 길게 쓰고 싶으면 단추 줄의 ‘소감문 질문지’로 궁금했던 점·고친 점을 더 받은 뒤 다시 생성하세요. 소감문이 짧아도 고른 분량을 채우니, 소감문에 없는 내용이 들어갔는지 꼭 확인하세요."));
 }
 
 function studentCard(s, stu, i){
