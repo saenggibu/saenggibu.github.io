@@ -267,6 +267,8 @@ button.chk-chip.fixing{opacity:1;border-style:dashed;border-color:currentColor}
 .preset span{font-weight:400;font-size:.8rem;color:var(--muted)}
 .preset.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
 .preset.on span{color:var(--fg)}
+.my-guides{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.preset.add{border-style:dashed}
 .chk{display:inline-flex;align-items:center;padding:2px}
 .chk input{width:20px;height:20px;accent-color:var(--accent);cursor:pointer}
 .stu.checked{border-color:var(--warn);background:var(--warn-soft)}
@@ -944,17 +946,26 @@ function subjectInfo(s){
 // 지침 묶음 열쇠: 세특은 '세특:교과군', 나머지는 항목 이름
 const pkey = s => s.cat==="세특" ? subjectInfo(s).group.key : s.cat;
 // 세특은 교과군 5가지 뒤에 '교과 공통' 5가지를 덧붙여 고를 수 있게
+// 맨 뒤에 선생님이 저장한 '내 지침'(같은 항목이면 모든 탭에서)
 function presetsOf(key){
   if (!PRESETS[key]) key = COMMON_GROUP;
   const own = PRESETS[key];
-  return key.startsWith("세특:") && key!==COMMON_GROUP ? own.concat(PRESETS[COMMON_GROUP]) : own;
+  return (key.startsWith("세특:") && key!==COMMON_GROUP ? own.concat(PRESETS[COMMON_GROUP]) : own).concat(myGuides(key));
 }
+// 내 지침(2026-12-24 사용자 '교사마다 지침 내용을 수정할 수 있게'): 고친 지침을 이름을 붙여 이 브라우저에만 저장. 항목(cat)마다 — 세특은 교과군과 관계없이 모든 세특 탭에서 고름.
+//   기재요령·문체 규칙은 genContext 가 늘 덧붙이므로 여기서 바뀌지 않음. 창을 둘 띄워도 어긋나지 않게 쓸 때마다 저장소에서 새로 읽음
+const guideCat = key => String(key||"").split(":")[0];
+function readGuides(){ try{ const a = JSON.parse(localStorage.getItem("saenggibu.webapp.guides")||"[]"); return Array.isArray(a) ? a.filter(g=>g && g.id && g.name && g.cat && String(g.text||"").trim()) : []; }catch(e){ return []; } }
+function writeGuides(a){ try{ localStorage.setItem("saenggibu.webapp.guides", JSON.stringify(a)); return true; }catch(e){ return false; } }
+const guideDesc = t => { const l = String(t).split("\n").map(x=>x.trim()).filter(Boolean)[0]||""; return l.length>60 ? l.slice(0,60)+"…" : l; };
+const myGuides = key => readGuides().filter(g=>g.cat===guideCat(key)).map(g=>({id:g.id, name:g.name, text:g.text, desc:guideDesc(g.text), mine:true}));
+const myGuide = (key, name) => myGuides(key).find(g=>g.name===name) || null;
 const ownPresets = key => PRESETS[key] || PRESETS[COMMON_GROUP];
 const presetText = (key, name) => (presetsOf(key).find(p=>p.name===name) || presetsOf(key)[0]).text;
 const defaultPrompt = key => presetsOf(key)[0].text;
 const sig = t => { let h=5381; for (const ch of String(t||"").trim()) h = (Math.imul(h,33) ^ ch.charCodeAt(0)) >>> 0; return h; };
 // 고친 적 없는 지침인가(지금 지침이든 옛 기본 지침이든)
-const isPresetText = (key, text) => { const t=String(text||"").trim(); return !t || Object.values(PRESETS).some(v=>v.some(p=>p.text.trim()===t)) || LEGACY_PRESET_SIGS.includes(sig(t)); };
+const isPresetText = (key, text) => { const t=String(text||"").trim(); return !t || Object.values(PRESETS).some(v=>v.some(p=>p.text.trim()===t)) || myGuides(key).some(g=>g.text.trim()===t) || LEGACY_PRESET_SIGS.includes(sig(t)); };
 
 function newSubject(name, cat, subjName){
   const c = catOf(cat);
@@ -2718,7 +2729,7 @@ function renderPanel(){
     // 교과군이 바뀌면 지침을 새 교과군의 첫 유형으로(이미 그 교과 유형이면 그대로, 직접 고친 지침이면 묻기)
     const regroup = (why, before)=>{
       const key = pkey(s), own = ownPresets(key).map(x=>x.name), names = presetsOf(key).map(x=>x.name);
-      if (key===before || own.includes(s.preset)){
+      if (key===before || own.includes(s.preset) || myGuide(key, s.preset)){
         // 음악·미술 '감상·비평형'처럼 이름이 같아도 교과마다 글이 다르다 → 고친 적 없는 지침이면 새 교과의 글로
         if (key!==before && own.includes(s.preset) && isPresetText(key, s.prompt)) s.prompt = presetText(key, s.preset);
         save(); renderPanel(); return;
@@ -2750,7 +2761,7 @@ function renderPanel(){
         const apply=()=>{ s.preset=pr.name; s.prompt=pr.text; save(); renderPanel(); };
         if (pr.name===s.preset) return;
         if (isPresetText(key, s.prompt)) apply();
-        else confirmBox("직접 고친 작성 지침이 ‘"+pr.name+"’ 지침으로 바뀌어요. 바꿀까요?","바꾸기",apply);
+        else confirmBox("고친 지침이 저장되지 않았어요. ‘"+pr.name+"’ 지침으로 바꾸면 고친 내용은 사라져요. 남기려면 취소하고 먼저 저장하세요.","바꾸기",apply);
       }}, el("b",{text:pr.name}), el("span",{text:pr.desc}));
   const commonList = s.cat==="세특" && key!==COMMON_GROUP ? PRESETS[COMMON_GROUP] : [];
   const presetBox = el("div",{class:"presets"}, ...ownPresets(key).map(presetBtn));
@@ -2760,20 +2771,36 @@ function renderPanel(){
   const presetLabel = s.cat!=="세특" ? "작성 지침 유형 — 학생 특성에 맞는 것을 고르세요"
     : key===COMMON_GROUP ? "작성 지침 유형 — 교과 공통 5가지(과목을 찾으면 그 교과 5가지가 나와요), 학생 특성에 맞는 것을 고르세요"
     : "작성 지침 유형 — "+subjectInfo(s).group.label+" 교과 5가지, 학생 특성에 맞는 것을 고르세요";
-  const customNote = !isPresetText(key, s.prompt) ? el("span",{class:"hint",text:"지금은 직접 고친(또는 AI 후보) 지침을 써요. 유형을 누르거나 아래 ‘고친 내용 되돌리기’로 돌아갈 수 있어요."}) : null;
-  p.append(el("div",{class:"preset-wrap"}, el("div",{class:"col-label"},el("span",{text:presetLabel})), customNote, presetBox, commonBox));
+  const customNote = el("span",{class:"hint red",id:"guideNote"});
+  const mineBox = el("div",{class:"my-guides",id:"myGuides"},
+    el("div",{class:"col-label"}, el("span",{text:"내 지침 — 선생님이 고쳐서 저장한 지침("+catOf(s.cat).label+" 탭 어디서나 골라 써요)"})),
+    el("div",{class:"presets"}, ...myGuides(key).map(presetBtn),
+      el("button",{class:"preset add",id:"guideNew",disabled:!!running,onclick:()=>openGuideSave(s)}, el("b",{text:"+ 내 지침 만들기"}), el("span",{text:"지금 고른 지침을 바탕으로 고쳐서 저장해요"}))));
+  p.append(el("div",{class:"preset-wrap"}, el("div",{class:"col-label"},el("span",{text:presetLabel})), customNote, presetBox, commonBox, mineBox));
 
-  const promptTa = el("textarea",{rows:"12",id:"tabPrompt",oninput:e=>{s.prompt=e.target.value; save();}});
+  const promptTa = el("textarea",{rows:"12",id:"tabPrompt",disabled:!!running,oninput:e=>{s.prompt=e.target.value; save(); drawGuide();}});
   promptTa.value = s.prompt;
+  const guideRow = el("div",{class:"row",id:"guideRow"});
+  // 글을 칠 때마다 단추·알림만 바꿈(화면을 새로 그리면 커서가 풀림)
+  const drawGuide = () => {
+    const mine = myGuide(key, s.preset), changed = s.prompt.trim()!==presetText(key, s.preset).trim(), blank = !s.prompt.trim();
+    customNote.hidden = !changed || blank;
+    customNote.textContent = mine ? "‘"+mine.name+"’을 고치고 아직 저장하지 않았어요. 지금은 이 탭에서만 고친 대로 써요." : "지금은 직접 고친 지침을 이 탭에서만 써요. 다른 탭에서도 쓰려면 ‘내 지침으로 저장’을 누르세요.";
+    guideRow.replaceChildren(...[
+      mine ? el("button",{class:"primary",id:"guideUpdate",disabled:!!running || !changed || blank,onclick:()=>updateGuide(s, mine)},"‘"+mine.name+"’에 저장") : null,
+      el("button",{class:mine ? "" : "primary",id:"guideSaveAs",disabled:!!running || blank,onclick:()=>openGuideSave(s)}, mine ? "새 이름으로 저장" : "내 지침으로 저장"),
+      el("button",{class:"ghost",id:"guideReset",disabled:!!running || !changed,onclick:()=>{ s.prompt = presetText(key, s.preset); promptTa.value = s.prompt; save(); drawGuide(); }},"고친 내용 되돌리기"),
+      el("button",{onclick:()=>openVariants(s), disabled: mode==="none" || !!running},"AI로 지침 후보 더 만들기"),
+      mine ? el("button",{class:"ghost",id:"guideRename",disabled:!!running,onclick:()=>openGuideSave(s, mine)},"이름 바꾸기") : null,
+      mine ? el("button",{class:"ghost danger",id:"guideDel",disabled:!!running,onclick:()=>deleteGuide(s, mine)},"내 지침 지우기") : null
+    ].filter(Boolean));
+  };
+  drawGuide();
   const det = el("details",{style:"margin-top:14px", open:UI_OPEN.prompt, ontoggle:e=>{ if (UI_OPEN.prompt!==e.target.open){ UI_OPEN.prompt = e.target.open; setPref("promptOpen", UI_OPEN.prompt); } }},
     el("summary",{style:"cursor:pointer;font-weight:700"},"선택한 지침 내용 보기·고치기"),
     el("div",{style:"display:flex;flex-direction:column;gap:8px;margin-top:8px"},
-      el("span",{class:"hint",text:"한 줄에 한 문장씩 적어 주세요. 문체 규칙·기재요령 유의사항·항목별 기재 관점은 자동으로 덧붙여지고, 결과는 같은 규칙으로 자동 점검해 고쳐 씁니다."}),
-      promptTa,
-      el("div",{class:"row"},
-        el("button",{onclick:()=>openVariants(s), disabled: mode==="none" || !!running},"AI로 지침 후보 더 만들기"),
-        el("button",{class:"ghost",onclick:()=>{ s.prompt = presetText(pkey(s), s.preset); promptTa.value=s.prompt; save(); }},"고친 내용 되돌리기"),
-      ))
+      el("span",{class:"hint",text:"마음대로 고치세요. 한 줄에 한 문장씩 적으면 좋아요. 이 글은 AI로 그대로 가니 학생 이름은 적지 마세요. 2026 기재요령·문체 규칙은 여기에 없어도 늘 자동으로 덧붙여요."}),
+      promptTa, guideRow)
   );
   p.append(det);
 
@@ -4908,6 +4935,102 @@ function openNewTab(after){
       el("button",{class:"primary",onclick:()=>make()},"만들기")));
   setTimeout(()=>nameIn.focus(),50);
 }
+
+// ---------- 내 지침 저장·이름 바꾸기·지우기 ----------
+const GUIDE_FAIL = "내 지침을 저장하지 못했어요(이 브라우저의 저장 공간이 막혔거나 가득 찼어요). 지침 글을 복사해 따로 보관해 주세요.";
+const cleanGuideName = v => String(v||"").replace(/\s+/g," ").trim();
+function guideNameBad(cat, name, id=""){
+  if (!name) return "이름을 적어 주세요.";
+  if (name.length>30) return "이름은 30자까지 적을 수 있어요.";
+  if (Object.values(PRESETS).some(v=>v.some(p=>p.name===name))) return "기본 지침과 같은 이름이에요. 다른 이름을 적어 주세요.";
+  if (readGuides().some(g=>g.cat===cat && g.name===name && g.id!==id)) return "같은 이름의 내 지침이 있어요. 다른 이름을 적어 주세요.";
+  return "";
+}
+// g 가 없으면 새로 저장(이름·내용), 있으면 이름만 바꿈
+function openGuideSave(s, g=null){
+  if (running) return;
+  const nameIn = el("input",{type:"text",id:"guideName",maxlength:"30",value:g ? g.name : "",placeholder:"예: 실험 과정 중심, 우리 학년 공통"});
+  const ta = g ? null : el("textarea",{rows:"12",id:"guideText"}); if (ta) ta.value = s.prompt || presetText(pkey(s), s.preset);
+  const err = el("div",{class:"status bad",id:"guideErr"});
+  const ok = () => {
+    const name = cleanGuideName(nameIn.value), bad = guideNameBad(s.cat, name, g ? g.id : "");
+    if (bad){ err.textContent = bad; nameIn.focus(); return; }
+    if (ta && !ta.value.trim()){ err.textContent = "지침 내용을 적어 주세요."; ta.focus(); return; }
+    const all = readGuides();
+    if (g){
+      const x = all.find(y=>y.id===g.id); if (!x){ err.textContent = "다른 창에서 지운 지침이에요. 창을 닫고 다시 저장해 주세요."; return; }
+      const old = x.name; x.name = name;
+      if (!writeGuides(all)){ err.textContent = GUIDE_FAIL; return; }
+      state.subjects.filter(t=>t.cat===s.cat).forEach(t=>{ if (t.preset===old) t.preset = name; t.students.forEach(y=>{ if (y.preset===old) y.preset = name; }); });
+    } else {
+      const text = ta.value.replace(/\r\n?/g,"\n").trim();
+      all.push({id:uid(), cat:s.cat, name, text});
+      if (!writeGuides(all)){ err.textContent = GUIDE_FAIL; return; }
+      s.preset = name; s.prompt = text;
+    }
+    save(); closeModal(); renderPanel();
+    setStatus(g ? "이름을 ‘"+name+"’(으)로 바꿨어요." : "내 지침 ‘"+name+"’을 저장하고 이 탭에 골랐어요. 이미 만든 글은 그대로예요.", "good");
+  };
+  nameIn.addEventListener("keydown",e=>{ if (e.key==="Enter" && !e.isComposing) ok(); });
+  showModal(el("h2",{text:g ? "내 지침 이름 바꾸기" : "내 지침 만들기"}),
+    el("label",{class:"f"},"지침 이름", nameIn),
+    ta ? el("label",{class:"f"},"지침 내용 — 고쳐서 저장하세요", ta) : null,
+    ta ? el("p",{class:"hint",style:"margin:0",text:"이 컴퓨터의 이 브라우저에만 저장돼요. 다른 선생님 화면에는 영향이 없어요. 학생 이름은 적지 마세요."}) : null,
+    err,
+    el("div",{class:"row",style:"justify-content:flex-end"}, el("button",{onclick:closeModal},"취소"), el("button",{class:"primary",id:"guideOk",onclick:ok}, g ? "바꾸기" : "저장")));
+  setTimeout(()=>nameIn.focus(),50);
+}
+// 고친 글을 내 지침에 저장: 같은 지침을 고치지 않고 쓰던 다른 탭도 새 글로(따로 고친 탭은 그대로)
+function updateGuide(s, g){
+  if (running) return;
+  const all = readGuides(), x = all.find(y=>y.id===g.id), text = s.prompt.replace(/\r\n?/g,"\n").trim();
+  if (!text) return;
+  if (!x){ renderPanel(); setStatus("다른 창에서 지운 지침이에요. ‘내 지침으로 저장’으로 새로 저장해 주세요.","bad"); return; }
+  const old = x.text.trim(); x.text = text;
+  if (!writeGuides(all)){ setStatus(GUIDE_FAIL,"bad"); return; }
+  const others = state.subjects.filter(t=>t!==s && t.cat===s.cat && t.preset===x.name && String(t.prompt||"").trim()===old);
+  others.forEach(t=>{ t.prompt = text; }); s.prompt = text;
+  save(); renderPanel();
+  setStatus("‘"+x.name+"’에 저장했어요."+(others.length ? " 이 지침을 쓰는 다른 탭 "+others.length+"개에도 들어갔어요." : "")+" 이미 만든 글은 그대로예요.","good");
+}
+function deleteGuide(s, g){
+  const n = state.subjects.filter(t=>t.cat===s.cat).reduce((a,t)=>a+t.students.filter(y=>y.preset===g.name).length, 0);
+  confirmBox("내 지침 ‘"+g.name+"’을 지울까요? 되돌릴 수 없어요."+(n ? " 이 지침을 따로 고른 학생 "+n+"명은 탭 지침을 쓰게 돼요." : ""),"지우기",()=>{
+    if (!writeGuides(readGuides().filter(y=>y.id!==g.id))){ setStatus(GUIDE_FAIL,"bad"); return; }
+    // 이 지침을 쓰던 탭은 그 항목의 첫 기본 지침으로. 저장하지 않고 고쳐 쓰던 글은 남김
+    state.subjects.filter(t=>t.cat===s.cat).forEach(t=>{
+      t.students.forEach(y=>{ if (y.preset===g.name) y.preset = ""; });
+      if (t.preset!==g.name) return;
+      t.preset = ownPresets(pkey(t))[0].name;
+      if (String(t.prompt||"").trim()===g.text.trim()) t.prompt = presetText(pkey(t), t.preset);
+    });
+    save(); renderPanel(); setStatus("내 지침 ‘"+g.name+"’을 지웠어요. 이 탭은 ‘"+s.preset+"’ 지침으로 돌아갔어요.","good");
+  });
+}
+
+// 다른 창에서 내 지침을 고치거나 이름을 바꾸거나 지우면 이 창의 탭·학생도 id 로 맞춤(코덱스 57차: 같은 이름인데 옛 글로 쓰던 것). 저장하지 않고 고치던 글은 그대로
+function syncGuides(was, now){
+  let hit = false;
+  for (const g of was){
+    const x = now.find(y=>y.id===g.id);
+    if (x && x.name===g.name && x.text===g.text) continue;
+    state.subjects.filter(t=>t.cat===g.cat).forEach(t=>{
+      t.students.forEach(y=>{ if (y.preset===g.name){ y.preset = x ? x.name : ""; hit = true; } });
+      if (t.preset!==g.name) return;
+      const same = String(t.prompt||"").trim()===g.text.trim(); hit = true;
+      t.preset = x ? x.name : ownPresets(pkey(t))[0].name;
+      if (same) t.prompt = x ? x.text : presetText(pkey(t), t.preset);
+    });
+  }
+  return hit;
+}
+addEventListener("storage",e=>{
+  if (e.key!=="saenggibu.webapp.guides") return;
+  const list = v => { try{ const a = JSON.parse(v||"[]"); return Array.isArray(a) ? a.filter(g=>g && g.id && g.name && g.cat && String(g.text||"").trim()) : []; }catch(x){ return []; } };
+  const hit = syncGuides(list(e.oldValue), list(e.newValue));   // 여기서 save() 하지 않음: 이 창의 오래된 학생 자료가 다른 창의 새 결과를 덮어씀(코덱스 58차). 저장은 고친 창이 이미 함
+  if (running || !$("#modalBg").hidden || !cur()) return;   // 만드는 중이거나 창이 떠 있으면 화면은 다음에 그림
+  renderPanel(); if (hit) setStatus("다른 창에서 바꾼 내 지침을 이 창에도 맞췄어요.","good");
+});
 
 // ---------- 모달 ----------
 function setModalWide(on){ $("#modal").classList.toggle("wide", !!on); }
