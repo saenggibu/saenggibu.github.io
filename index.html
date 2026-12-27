@@ -911,7 +911,7 @@ button.ck-extab.main .ck-extab-ic{background:var(--accent);color:#fff}
 
 <script>
 "use strict";
-const APP_VERSION = "2026.12.25";
+const APP_VERSION = "2026.12.28";
 // ---------- 기본값 ----------
 const CATS = [
   {key:"세특", label:"교과세특", max:1500},
@@ -2738,7 +2738,7 @@ function renderPanel(){
   const nameIn = el("input",{type:"text",id:"tabName",value:s.name,oninput:e=>{s.name=e.target.value; save(); renderTabs();}});
   const catSel = el("select",{id:"tabCat",disabled:!!running,onchange:e=>{
       const newCat=e.target.value;
-      const apply=()=>{ s.cat=newCat; s.target=catOf(newCat).max; if (newCat==="세특" && !s.subjName){ const m=matchSubject(s.name); s.subjName=(m&&m.subject)||""; } s.students.forEach(x=>x.preset=""); s.preset=presetsOf(pkey(s))[0].name; s.prompt=presetText(pkey(s), s.preset); save(); render(); setStatus("항목을 바꿔 목표를 최대치("+catOf(newCat).max.toLocaleString()+"B)로, 지침을 ‘"+s.preset+"’으로 맞췄어요.","good"); };
+      const apply=()=>{ neisRebind(s, ()=>{ s.cat=newCat; if (newCat==="세특" && !s.subjName){ const m=matchSubject(s.name); s.subjName=(m&&m.subject)||""; } }); s.target=catOf(newCat).max; s.students.forEach(x=>x.preset=""); s.preset=presetsOf(pkey(s))[0].name; s.prompt=presetText(pkey(s), s.preset); save(); render(); setStatus("항목을 바꿔 목표를 최대치("+catOf(newCat).max.toLocaleString()+"B)로, 지침을 ‘"+s.preset+"’으로 맞췄어요.","good"); };
       if (isPresetText(pkey(s), s.prompt)) apply();
       else { e.target.value=s.cat; confirmBox("항목을 바꾸면 직접 고친 작성 지침이 새 항목의 기본 지침으로 바뀌어요. 바꿀까요?","바꾸기",apply); }
     }},
@@ -2777,7 +2777,7 @@ function renderPanel(){
       else { save(); renderPanel(); confirmBox("교과군이 바뀌었어요. 직접 고친 작성 지침을 ‘"+own[0]+"’ 지침으로 바꿀까요? (취소하면 고친 지침을 그대로 써요)","바꾸기",apply); }
     };
     const subjIn = el("input",{type:"text",id:"tabSubj",list:"subjList",value:s.subjName||"",placeholder:"예: 물리학, 공통국어1, 확률과 통계",autocomplete:"off",disabled:!!running,
-      onchange:e=>{ const before=pkey(s); s.subjName=e.target.value.trim(); s.group=""; regroup("과목에 맞춰", before); }});
+      onchange:e=>{ const before=pkey(s); neisRebind(s, ()=>{ s.subjName=e.target.value.trim(); }); s.group=""; regroup("과목에 맞춰", before); }});
     const grpSel = el("select",{id:"tabGroup",disabled:!!running,onchange:e=>{ const before=pkey(s); s.group=e.target.value; regroup("교과군을 바꿔", before); }},
       el("option",{value:"",selected:!s.group},"자동"+(info.how!=="manual" ? " ("+info.group.label+")" : "")),
       ...SUBJECT_GROUPS.map(g=>el("option",{value:g.key,selected:s.group===g.key},g.label)));
@@ -3251,10 +3251,10 @@ async function generateOne(s, stu){
       if (!actsOf(stu)){ const r = await analyzeCore(s, [stu], ctl.signal, m=>m && setStatus(m)); if (r.stop) throw new AIError(r.kind, r.stop.trim()); }
       applyAuto(s, stu); syncCard(stu); setStatus((stu.name||"학생")+" 작성 중…");
     }
-    stu.result = await generateFor(s, stu, ctl.signal, (a,sec,why)=>setStatus(why+" — "+sec+"초 기다렸다가 다시 시도해요 ("+a+"/3)")); stu.prevResult = null; delete stu.prevParas; stu.by = byLabel(m0, stu, careful0);
+    stu.result = await generateFor(s, stu, ctl.signal, (a,sec,why)=>setStatus(why+" — "+sec+"초 기다렸다가 다시 시도해요 ("+a+"/3)")); neisBindResult(s, stu); stu.prevResult = null; delete stu.prevParas; stu.by = byLabel(m0, stu, careful0);
     setStatus(ctl.signal.aborted ? "중지했어요(만든 글은 남겼어요)." : "완료했어요. 내용과 아래 ‘확인할 것’을 살펴보고 고쳐 쓰세요.", ctl.signal.aborted ? "" : "good");
   }catch(e){
-    if (keepPartial(stu, e)) stu.by = byLabel(m0, stu, careful0);   // 멈춰 초안을 남길 때도 그 초안을 쓴 모델로(예전 표시가 남지 않게)
+    if (keepPartial(s, stu, e)) stu.by = byLabel(m0, stu, careful0);   // 멈춰 초안을 남길 때도 그 초안을 쓴 모델로(예전 표시가 남지 않게)
     if (e.kind!=="stop") stu.error = (e.partial ? "고쳐 쓰기 도중 멈춰 첫 초안을 남겼어요 — " : "")+e.message;
     setStatus(e.kind==="stop"?"중지했어요.":e.message, e.kind==="stop"?"":"bad");
   }finally{
@@ -3263,10 +3263,10 @@ async function generateOne(s, stu){
 }
 
 // 고쳐 쓰기 단계에서 멈췄으면(한도·오류) 받아 둔 첫 초안을 결과로 남긴다. 중지는 결과가 비어 있을 때만
-function keepPartial(stu, e){
+function keepPartial(s, stu, e){
   if (!e || !e.partial) return false;
   if (e.kind==="stop" && String(stu.result||"").trim()) return false;
-  stu.result = e.partial; stu.prevResult = null; delete stu.prevParas; stu.spell = null; stu.spellOrig = null; stu.aiNote = e.notes && e.notes.length ? e.notes : null; return true;
+  stu.result = e.partial; neisBindResult(s, stu); stu.prevResult = null; delete stu.prevParas; stu.spell = null; stu.spellOrig = null; stu.aiNote = e.notes && e.notes.length ? e.notes : null; return true;
 }
 async function generateAll(s, onlyChecked){
   if (running) return;
@@ -3305,12 +3305,12 @@ async function generateAll(s, onlyChecked){
       if (typed()) throw new AIError("typed", KEEP);
       const out = await generateFor(s, stu, ctl.signal, (a,sec,why)=>setStatus(label()+" · "+why+": "+sec+"초 기다렸다가 다시 시도해요 ("+a+"/3)"));
       if (typed()) throw new AIError("typed", KEEP);
-      stu.result = out;
+      stu.result = out; neisBindResult(s, stu);
       ok++; stu.prevResult = null; delete stu.prevParas; stu.by = byLabel(m0, stu, careful0); savedNow.add(stu);
       if (onlyChecked) stu.checked = false;
     }catch(e){
       if (e.kind==="typed"){ typedN++; working.delete(stu.id); done++; save(); return; }
-      const kept = !typed() && keepPartial(stu, e);
+      const kept = !typed() && keepPartial(s, stu, e);
       if (kept){ stu.by = byLabel(m0, stu, careful0); savedNow.add(stu); }
       if (e.kind==="stop"){ stopMsg="중지했어요."; halt=true; working.delete(stu.id); return; }
       stu.error = (kept ? "고쳐 쓰기 도중 멈춰 첫 초안을 남겼어요 — " : "")+e.message; if (kept) ok++; else failed++;
@@ -3543,22 +3543,26 @@ function neisMap(h){
   m.form = z[rec]==="세부능력및특기사항" ? "세특" : z[rec]==="행동특성및종합의견" ? "행특" : m.club!=null ? "동아리" : m.hope!=null ? "진로" : "";
   return m;
 }
+// 학생개인번호는 숫자 6~13자리만 인정('*****'로 가린 번호가 진짜 번호를 밀어내지 않게). 엑셀판도 같음
+const neisPidOk = v => /^\d{6,13}$/.test(String(v||"").trim());
 // 학생 한 줄 → 기억할 칸(빈 칸은 뺌). text = 나이스에 들어 있던 글
 function neisInfo(m, row){
   const g = j => j==null ? "" : String(row[j]??"").replace(/\r\n?/g,"\n").trim(), o = {};
   for (const f in NEIS_HEAD) if (g(m[f])) o[f] = g(m[f]);
   o.form = chkAreaOf(g(m.part)) || m.form || (/^자율/.test(neisSq(o.area)) ? "자율" : /^동아리/.test(neisSq(o.area)) ? "동아리" : /^진로/.test(neisSq(o.area)) ? "진로" : "자율");
   if (o.club) o.club = o.club.replace(/\n/g," ");
-  if (g(m.pid)) o.pid = g(m.pid);
+  if (neisPidOk(g(m.pid))) o.pid = g(m.pid);
   if (g(m.rec)) o.text = g(m.rec);
   return o;
 }
 // n.res = 이 줄의 글이 생기부 문장 칸에 그대로 들어감 · n.ess = 이 줄의 글이 소감문 칸에 들어가 있음(그 뒤 소감문을 고쳐도 남음 → 다른 학기 글이 이어 붙지 않게)
+// n.own = 이 탭에 마지막으로 넣은 줄(학생마다 하나). 빈 양식에 직접 쓰거나 새로 만든 글도 이 줄 것 → 내보낼 줄을 고르고, 과목을 바꾼 뒤에도 다른 과목 양식을 멈춤. 엑셀판 12번 칸 '3'
 const neisId = n => [n.form, neisSq(n.subject), neisSq(n.club), n.year||"", n.term||""].join("|");
-// 있던 줄에 새 줄을 더함(같은 항목·과목·부서·학기는 새 것으로). 새 양식의 글이 비어 있으면 있던 원래 글을 남김
+// 있던 줄에 새 줄을 더함(같은 항목·과목·부서·학기는 한 줄로). 칸 값은 글이 든 줄 것이 먼저, 둘 다 있거나 없으면 새 것. 빈칸은 있던 값을 지우지 않음
 function neisJoin(old, add){
-  return (old||[]).filter(x=>!add.some(y=>neisId(y)===neisId(x))).concat(add.map(y=>{ const o = y.text ? null : (old||[]).find(x=>x.text && neisId(x)===neisId(y)); return o ? {...y, text:o.text} : y; }));
+  return (old||[]).filter(x=>!add.some(y=>neisId(y)===neisId(x))).concat(add.map(y=>{ const o = (old||[]).find(x=>neisId(x)===neisId(y)); return !o ? y : o.text && !y.text ? {...y, ...o} : {...o, ...y}; }));
 }
+const neisCodeDiff = (a, b) => !!(neisSq(a.code) && neisSq(b.code) && neisSq(a.code)!==neisSq(b.code));
 function rowsToRecords(rows, src){
   rows = (rows||[]).map(r=>(r||[]).map(c=>String(c??"").replace(/\r\n?/g,"\n").trim())).filter(r=>r.some(Boolean));
   const records=[], notes=[];
@@ -3593,7 +3597,7 @@ function rowsToRecords(rows, src){
       if (map.tier!=null && /^[상중하]$/.test(g(map.tier))) rec.tier=g(map.tier);
       if (map.level!=null && g(map.level)) rec.levelRaw=g(map.level);
       if (map.preset!=null && g(map.preset)) rec.preset=g(map.preset);
-      if (map.pid!=null && /^\d{6,13}$/.test(g(map.pid))) rec.pid=g(map.pid);
+      if (map.pid!=null && neisPidOk(g(map.pid))) rec.pid=g(map.pid);
       if (rec.sid||rec.name||rec.essay||rec.result) records.push(rec);
     }
     notes.push("제목줄: "+[map.sid!=null||map.grade!=null?"학번":"",map.name!=null?"이름":"",map.result!=null?"생기부 문장("+h[map.result]+")":"",map.level!=null?"수준":"",map.essay.length?"소감문("+map.essay.map(j=>h[j]||"제목 없음").join(", ")+")":""].filter(Boolean).join(" · "));
@@ -4235,33 +4239,49 @@ const nameKey = n => String(n||"").replace(/\s+/g,"");
 // 특기사항 글을 넣을 칸(2026-12-25 사용자 '생기부 문장으로 바로 보내지 말고 소감문으로 보내서 자동 생성'): "essay" = 소감문 칸(기본) · "result" = 생기부 문장 칸.
 // 소감문 칸이 따로 있는 보관용 표(keepRes)는 늘 제자리로
 // s(넣을 탭)를 주면, 한 파일에 여러 항목·과목이 섞여 있을 때 이 탭에 맞는 글만 남김(다른 과목·학기 글이 한 학생 소감문에 이어 붙지 않게). 학기가 둘이면 지금 학기(없으면 가장 나중 학기)만
+// 고르기는 학생마다 따로(다른 학생이 통합과학2 여도 이 학생의 통합과학1 글·칸은 남음)
 function routeResults(raws, dest, s){
   if (s){
-    const n0 = r => (r.neis||[])[0], cut = (keep, noNeis) => { raws = raws.map(r => n0(r) && !keep(n0(r)) ? {...r, ...(r.result ? {result:"", offTab:true} : {}), ...(noNeis ? {neis:[]} : {})} : r); };
-    const want = s.cat==="세특" ? neisSq(s.subjName || subjectInfo(s).subject || "") : "";
-    const exact = want && raws.some(r => r.result && n0(r) && n0(r).form===s.cat && neisSq(n0(r).subject)===want);
-    const mine = n => n.form===s.cat && (!want || !neisSq(n.subject) || (exact ? neisSq(n.subject)===want : subjNear(n.subject, want)));
-    cut(mine);
-    // 학기가 둘 이상 섞였으면 지금 학기(없으면 가장 나중 학기) 것만. 뺀 학기의 과목코드 같은 칸도 기억하지 않음
-    const tk = n => (n.year||"")+"|"+(n.term||""), terms = [...new Set(raws.filter(r => n0(r) && mine(n0(r))).map(r => tk(n0(r))))].filter(k => k!=="|").sort();
-    if (terms.length > 1){ const t = neisTerm(), cur = terms.find(k => k===t.year+"|"+t.term || k===t.year+"|"), pick = cur || terms[terms.length-1]; cut(n => !mine(n) || tk(n)==="|" || tk(n)===pick, true); }
-    // 통합과학1·통합과학2 처럼 비슷한 과목이 둘이면 글이 있는 것 가운데 뒤 것만(빈 양식의 칸도 같은 과목만)
-    if (want && !exact){ const sjOf = f => [...new Set(raws.filter(r => f(r) && n0(r) && mine(n0(r))).map(r => neisSq(n0(r).subject)))].filter(Boolean).sort(), all = sjOf(()=>true), tx = sjOf(r=>r.result), sj = tx.length ? tx : all; if (all.length > 1) cut(n => !mine(n) || neisSq(n.subject)===sj[sj.length-1], true); }
+    const by = new Map(); studentKeys(raws).forEach(({key}, i)=>{ if (!by.has(key)) by.set(key, []); by.get(key).push(i); });
+    const out = raws.slice(); for (const ix of by.values()) routeOne(ix.map(i=>raws[i]), s).forEach((r, j)=>{ out[ix[j]] = r; });
+    raws = out;
   }
   return raws.map(r => !r.result || r.keepRes || dest==="result" ? r : {...r, essay:r.essay ? r.essay+"\n"+r.result : r.result, result:"", fromRes:true});
 }
-function mergeRecords(raws){
+// 한 학생의 자료에서 이 탭에 맞는 글만 남김
+function routeOne(raws, s){
+  const n0 = r => (r.neis||[])[0], cut = (keep, noNeis) => { raws = raws.map(r => n0(r) && !keep(n0(r)) ? {...r, ...(r.result ? {result:"", offTab:true} : {}), ...(noNeis ? {neis:[]} : {})} : r); };
+  const want = s.cat==="세특" ? neisSq(s.subjName || subjectInfo(s).subject || "") : "";
+  const exact = want && raws.some(r => r.result && n0(r) && n0(r).form===s.cat && neisSq(n0(r).subject)===want);
+  const mine = n => n.form===s.cat && (!want || !neisSq(n.subject) || (exact ? neisSq(n.subject)===want : subjNear(n.subject, want)));
+  cut(mine);
+  // 이 탭 과목과 똑같은 과목 글이 있으면 비슷한 과목(통합과학 옆의 통합과학1) 줄은 칸도 뺌
+  if (exact) cut(n => mine(n) || n.form!==s.cat || !subjNear(n.subject, want), true);
+  // 학기가 둘 이상 섞였으면 지금 학기(없으면 가장 나중 학기) 것만. 뺀 학기의 과목코드 같은 칸도 기억하지 않음
+  const tk = n => (n.year||"")+"|"+(n.term||""), terms = [...new Set(raws.filter(r => n0(r) && mine(n0(r))).map(r => tk(n0(r))))].filter(k => k!=="|").sort();
+  if (terms.length > 1){ const t = neisTerm(), cur = terms.find(k => k===t.year+"|"+t.term || k===t.year+"|"), pick = cur || terms[terms.length-1]; cut(n => !mine(n) || tk(n)==="|" || tk(n)===pick, true); }
+  // 통합과학1·통합과학2 처럼 비슷한 과목이 둘이면 글이 있는 것 가운데 뒤 것만(빈 양식의 칸도 같은 과목만)
+  if (want && !exact){ const sjOf = f => [...new Set(raws.filter(r => f(r) && n0(r) && mine(n0(r))).map(r => neisSq(n0(r).subject)))].filter(Boolean).sort(), all = sjOf(()=>true), tx = sjOf(r=>r.result), sj = tx.length ? tx : all; if (all.length > 1) cut(n => !mine(n) || neisSq(n.subject)===sj[sj.length-1], true); }
+  return raws;
+}
+// 자료마다 어느 학생 것인지(학번 → 이름으로 찾은 학번 → 이름 → 자료 하나씩)
+function studentKeys(raws){
   const nameSids = new Map();
   for (const r of raws){
     const sid = r.sid ? sidOf(r.sid) : "", k = nameKey(r.name);
     if (sid && k){ if (!nameSids.has(k)) nameSids.set(k, new Set()); nameSids.get(k).add(sid); }
   }
-  const groups=[], byKey=new Map();
-  for (const r of raws){
+  return raws.map(r=>{
     let sid = r.sid ? sidOf(r.sid) : "", viaName = false;
     const k = nameKey(r.name);
     if (!sid && k && nameSids.has(k) && nameSids.get(k).size===1){ sid = [...nameSids.get(k)][0]; viaName = true; }
-    const key = sid ? "s:"+sid : (k ? "n:"+k : "r:"+r.rid);
+    return {key: sid ? "s:"+sid : (k ? "n:"+k : "r:"+r.rid), sid, viaName};
+  });
+}
+function mergeRecords(raws){
+  const groups=[], byKey=new Map(), keys=studentKeys(raws);
+  for (const [i, r] of raws.entries()){
+    const {key, sid, viaName} = keys[i], k = nameKey(r.name);
     let m = byKey.get(key);
     if (!m){ m = {key, sid, name:"", essay:"", result:"", tier:"", level:"", preset:"", pid:"", srcs:[], rids:[], flags:[], thumbs:[], nameGuess:false, ocr:false, dup:0, neis:[], fromRes:false}; byKey.set(key,m); groups.push(m); }
     m.rids.push(r.rid); m.dup++;
@@ -4283,7 +4303,7 @@ function mergeRecords(raws){
     if (r.fromRes) m.fromRes=true;
     { const p = String(r.pid||"").trim(), c = r.fromRes || r.result ? neisSq(((r.neis||[])[0]||{}).club) : ""; if (p && m.pid && p!==String(m.pid).trim()) m.pidMix=true; if (c){ if (m.club && m.club!==c) m.clubMix=true; else m.club=c; } }
     if (r.offTab) m.offTab=(m.offTab||0)+1;
-    (r.neis||[]).forEach(n=>{ const o = m.neis.find(x=>neisId(x)===neisId(n)); if (o && o.text && n.text && neisCellText(o.text)!==neisCellText(n.text)) (m.text2 ||= []).push(neisId(n)); m.neis = neisJoin(m.neis, [n]); });
+    (r.neis||[]).forEach(n=>{ const o = m.neis.find(x=>neisId(x)===neisId(n)); if (o && o.text && n.text && neisCellText(o.text)!==neisCellText(n.text)) (m.text2 ||= []).push(neisId(n)); if (o && neisCodeDiff(o, n)) (m.code2 ||= []).push(neisId(n)); m.neis = neisJoin(m.neis, [n]); });
     if (r.ocr) m.ocr=true;
     (r.flags||[]).forEach(f=>{ if (!m.flags.includes(f)) m.flags.push(f); });
     (r.thumbs||[]).forEach(t=>m.thumbs.push(t));
@@ -4314,19 +4334,24 @@ function holdWhy(m, target, by, nameN){
   const a = String(m.pid||"").trim(), b = String(target.pid||"").trim();
   return a && b && a!==b ? "학생개인번호가 명단과 다름" : "";
 }
+// 이번 자료에서 이 탭 것: 글이 든 줄이 먼저(학년도·과목 칸을 지운 빈 양식이 같이 들어와도 글이 온 줄이 주인) - 엑셀판 NeisCur
+const neisCur = (s, m) => neisFor(s, {neis:(m.neis||[]).filter(n=>n.text)}) || neisFor(s, m);
 // 한 학생의 글은 과목·부서·학년도·학기가 같은 양식 하나에서만 옴. 어긋나면 넣지 않고 멈춤(글이 다른 과목·부서·학기 이름으로 나가지 않게). 멈추는 까닭, 없으면 "" - 엑셀판 NeisClash
 function neisClash(s, m, target, action){
-  const cur = neisFor(s, m); if (!cur) return "";
+  const cur = neisCur(s, m); if (!cur) return "";
   const mine = m.neis.filter(n=>n.form===s.cat), uniq = f => [...new Set(mine.map(n=>neisSq(n[f])).filter(Boolean))];
   if (s.cat==="세특" && !neisSq(s.subjName || subjectInfo(s).subject || "") && uniq("subject").length > 1) return "과목이 둘 이상("+uniq("subject").slice(0,3).join("·")+") — 이 탭의 과목을 먼저 고르고 다시 넣기";
   const clubs = s.cat==="동아리" ? uniq("club") : [];
   if (clubs.length > 1) return "동아리 부서가 둘 — 부서마다 탭을 나눠 넣기";
   if ((m.text2||[]).includes(neisId(cur))) return "같은 과목·학기의 글이 두 파일에서 서로 다름 — 맞는 파일 하나만 넣기";
+  if ((m.code2||[]).includes(neisId(cur))) return "같은 과목인데 과목코드가 둘 — 맞는 파일 하나만 넣기";
+  if (new Set(neisFits(s, m).filter(n=>n.text).map(neisId)).size > 1) return "글이 든 양식이 둘(학년도·학기·과목 칸이 서로 다름) — 맞는 파일 하나만 넣기";
   if (!target) return "";
-  const from = k => (target.neis||[]).filter(x=>x.form===s.cat && x[k]).pop(), own = from("res") || neisFor(s, target) || from("ess"), c0 = neisSq((own||{}).club), res = !!target.result.trim(), es = !!target.essay.trim();
+  const from = k => (target.neis||[]).filter(x=>x[k]).pop(), own = from("res") || from("own") || neisFor(s, target) || from("ess"), c0 = neisSq((own||{}).club), res = !!target.result.trim(), es = !!target.essay.trim();
   if (clubs.length && c0 && c0!==clubs[0] && (res || es)) return "이 학생 글은 "+c0+" 것 — 부서가 다름, 부서마다 탭을 나눠 넣기";
-  if (res && own && neisId(own)!==neisId(cur)) return "이 학생 생기부 문장은 다른 학기(또는 과목) 것 — 탭을 나눠 넣기";
-  if (es && action!=="replace" && (target.neis||[]).some(x=>x.ess && x.form===s.cat && neisId(x)!==neisId(cur))) return "이 학생 소감문에 다른 학기(또는 과목) 글이 있음 — 탭을 나누거나 ‘바꾸기’를 고르기";
+  if (res && own && neisId(own)!==neisId(cur)) return "이 학생 생기부 문장은 다른 학기(또는 과목·항목) 것 — 탭을 나눠 넣기";
+  if (res && own && neisCodeDiff(own, cur)) return "이 학생 생기부 문장의 과목코드("+own.code+")와 다름 — 파일의 과목코드 확인";
+  if (es && action!=="replace" && (target.neis||[]).some(x=>x.ess && (neisId(x)!==neisId(cur) || neisCodeDiff(x, cur)))) return "이 학생 소감문에 다른 학기(또는 과목·과목코드·항목) 글이 있음 — 탭을 나누거나 ‘바꾸기’를 고르기";
   return "";
 }
 function planImport(s, merged, mode){
@@ -4345,7 +4370,7 @@ function planImport(s, merged, mode){
     else if (target.essay.includes(m.essay)) action = m.result && !target.result ? "result" : "same";
     else action = mode==="replace" ? "replace" : "append";
     // 글은 그대로여도 나이스에서 받은 칸(과목코드 등)이 새로 있으면 그것만 넣음
-    if (target && ["skip","same"].includes(action) && (m.neis||[]).some(n=>n.form===s.cat && !(target.neis||[]).some(x=>JSON.stringify({...x, ess:undefined, res:undefined, text:n.text && x.text})===JSON.stringify(n)))) action = "pid";
+    if (target && ["skip","same"].includes(action) && (m.neis||[]).some(n=>n.form===s.cat && !(target.neis||[]).some(x=>JSON.stringify({...x, ess:undefined, res:undefined, own:undefined, text:n.text && x.text})===JSON.stringify(n)))) action = "pid";
     { const why = action==="hold" ? "" : neisClash(s, m, target, action); if (why){ action = "hold"; flags.unshift(why); } }
     if (hold){ action = "hold"; flags.unshift(hold); }
     if (!m.sid && !m.name) flags.push("학번·이름 없음");
@@ -4367,9 +4392,9 @@ function applyImport(s, plan){
   const n={new:0,fill:0,append:0,replace:0,same:0,skip:0,name:0,result:0,pid:0,move:0,hold:0,rechk:0};
   for (const {m,target,action} of plan){
     n[action]++;
-    const own = neisFor(s, m), cur = m.fromRes ? own : null, add = (m.neis||[]).filter(x=>x.form===s.cat);
+    const own = neisCur(s, m), cur = m.fromRes ? own : null, add = (m.neis||[]).filter(x=>x.form===s.cat);
     const preset = m.preset && m.preset!==s.preset && presetsOf(pkey(s)).some(p=>p.name===m.preset) ? m.preset : "";
-    if (action==="new"){ s.students.push(newStudent({sid:m.sid, name:m.name, essay:m.essay, tier:m.tier, level:levelFromCell(m.levelRaw, three), result:m.result, preset, pid:m.pid, neis:add.map(x=>x===own ? {...x, ...(m.fromRes ? {ess:1} : {}), ...(m.result ? {res:1} : {})} : x)})); continue; }
+    if (action==="new"){ s.students.push(newStudent({sid:m.sid, name:m.name, essay:m.essay, tier:m.tier, level:levelFromCell(m.levelRaw, three), result:m.result, preset, pid:m.pid, neis:add.map(x=>x===own ? {...x, own:1, ...(m.fromRes ? {ess:1} : {}), ...(m.result ? {res:1} : {})} : x)})); continue; }
     if (!target || action==="hold") continue;
     if (m.name && !target.name) target.name=m.name;
     if (m.sid && !target.sid) target.sid=m.sid;
@@ -4380,7 +4405,10 @@ function applyImport(s, plan){
     { const put = !bail && ["fill","replace","append","move"].includes(action);
       let old = target.neis||[]; if (put && action!=="append" && old.some(x=>x.ess)) old = target.neis = old.map(({ess, ...x})=>x);   // 소감문을 새로 채우면 옛 표시는 지움
       if ((putRes || put && action==="move") && old.some(x=>x.res)) old = target.neis = old.map(({res, ...x})=>x);
-      if (add.length) target.neis = neisJoin(old, add.map(y=>{ const o = old.find(x=>neisId(x)===neisId(y))||{}; return {...y, ...(put && y===cur || o.ess ? {ess:1} : {}), ...(putRes && y===own || o.res ? {res:1} : {})}; })); }
+      if (own) old = target.neis = old.map(({own:_o, res, ...x})=>neisId(x)===neisId(own) && res ? {...x, res} : x);   // 글의 주인 줄은 하나만(이번에 넣는 줄)
+      // 이 탭에서 뺀 줄이 있던 글의 줄(표시 있음)과 과목코드만 다르면 안 넣음(글의 과목코드가 바뀌지 않게)
+      const put2 = add.filter(y=>y===own || !old.some(x=>(x.res || x.own || x.ess) && neisId(x)===neisId(y) && neisCodeDiff(x, y)));
+      if (put2.length) target.neis = neisJoin(old, put2.map(y=>{ const o = old.find(x=>neisId(x)===neisId(y))||{}; return {...y, ...(y===own || o.own ? {own:1} : {}), ...(put && y===cur || o.ess ? {ess:1} : {}), ...(putRes && y===own || o.res ? {res:1} : {})}; })); }
     // 전에 결과 칸으로 들어간 같은 글이면 소감문 칸으로 옮기고 결과를 비워 새로 생성되게(글은 소감문에 그대로 남음)
     if (bail) continue;
     if (action==="move"){ target.essay=m.essay; target.result=""; target.prevResult=null; delete target.prevParas; target.spell=null; target.spellOrig=null; continue; }
@@ -4759,11 +4787,34 @@ function pidFor(x){
 // 이 탭에 맞는 나이스 원본 칸: 같은 항목, 교과세특은 과목까지 같은 것(다른 과목 양식을 개인번호 때문에 넣어 둔 것은 안 씀). 한쪽만 끝에 1·2 가 붙은 것(통합과학 = 통합과학2)은 같은 과목
 const neisSubj = v => neisSq(v).replace(/[12ⅠⅡ]$/,"");
 const subjNear = (a, want) => { const z = neisSq(a); return neisSubj(z)===want || z===neisSubj(want); };
+// 맞는 줄이 여럿이면 글이 실제로 온 줄(res) → 마지막으로 넣은 줄(own) → 소감문이 온 줄(ess) → 과목 이름이 똑같은 줄 → 비슷한 줄. 엑셀판 NeisPick
+const neisWant = s => s.cat==="세특" ? neisSq(s.subjName || subjectInfo(s).subject || "") : "";
+const neisFits = (s, x, want=neisWant(s)) => (x.neis||[]).filter(n=>n.form===s.cat && (!want || !neisSq(n.subject) || neisSq(n.subject)===want || subjNear(n.subject, want)));   // 과목 칸이 빈 줄도 맞는 것으로
 function neisFor(s, x){
-  const L = (x.neis||[]).filter(n=>n.form===s.cat);
-  if (s.cat!=="세특") return L[L.length-1] || null;
-  const want = neisSq(s.subjName || subjectInfo(s).subject || "");
-  return L.filter(n=>!want || neisSq(n.subject)===want).pop() || L.filter(n=>subjNear(n.subject, want)).pop() || null;
+  const want = neisWant(s), same = n => !want || neisSq(n.subject)===want, L = neisFits(s, x, want), last = f => L.filter(f).pop();
+  return last(n=>n.res) || last(n=>n.own) || last(n=>n.ess) || last(same) || last(()=>true) || null;
+}
+// 생기부 문장의 주인 줄이 지금 항목·과목과 다르면 그 항목·과목 이름, 맞거나 모르면 "". 과목 이름을 고친 것일 수도 있어 막지는 않고 내보내기 전에 물어봄 - 엑셀판 NeisWas
+function neisWas(s, x){
+  if (!neisCellText(x.result)) return "";
+  // 글의 주인 줄, 그리고 소감문이 온 줄(소감문을 넣고 과목을 바꾼 뒤 만든 글)
+  const last = k => (x.neis||[]).filter(n=>n[k]).pop(), o = [last("res") || last("own"), String(x.essay||"").trim() ? last("ess") : null].find(n=>n && !neisFits(s, {neis:[n]}).length);
+  if (!o) return "";
+  return o.form==="세특" ? o.subject || catOf(o.form).label : catOf(o.form).label;
+}
+const neisWasNote = (s, was) => { const v = [...new Set(was)]; return "나이스 "+v.slice(0,3).join("·")+(v.length>3 ? " 등" : "")+" 양식의 글 "+was.length+"명이 지금 탭의 "+(s.cat==="세특" ? "과목("+(s.subjName || subjectInfo(s).subject || s.name || "")+")" : "항목("+catOf(s.cat).label+")")+"으로 나가요"; };
+// 새로 만든 글의 주인 = 만드는 데 쓴 소감문이 온 줄(없으면 이 탭에 맞는 줄) → 나중에 소감문을 지우거나 과목을 바꿔도 출처가 남음. 엑셀판 NeisBindResult
+function neisBindResult(s, x){
+  if (!(x.neis||[]).length) return;
+  const src = x.neis.filter(n=>n.ess).pop() || neisFor(s, x);
+  x.neis = x.neis.map(n=>{ const {own, res, ...r} = n; return n===src ? {...r, own:1} : r; });
+}
+// 탭의 항목·과목을 바꿈(change): 글이 있는 학생은 바꾸기 전 줄을 글의 주인으로 남기고, 글이 없는 학생은 주인 표시를 새 과목에 맞는 줄로 옮김(없으면 지움 → 새 과목 글을 새로 쓸 수 있게). 엑셀판 NeisUnbind
+function neisRebind(s, change){
+  const L = s.students.filter(x=>(x.neis||[]).length), has = x => !!x.result.trim(), own = x => { const c = neisFor(s, x); if (c) x.neis = x.neis.map(n=>n===c ? {...n, own:1} : n); };
+  for (const x of L) if (has(x) && !x.neis.some(n=>n.own || n.res)) own(x);
+  change();
+  for (const x of L) if (!has(x)){ const c = neisFor(s, x); if (c && (c.own || c.res)) continue; x.neis = x.neis.map(({own:_o, res, ...n})=>n); own(x); }
 }
 // 나이스 양식의 줄(생성기·점검기가 같이 씀). it = {sid, name, pid, text, subj, ni}. ni(나이스에서 받은 칸)가 있으면 그 값이 먼저
 function neisGrid(cat, items){
@@ -4771,7 +4822,7 @@ function neisGrid(cat, items){
   const heads = f.cols.map(c=>c[0]), rec = heads.findIndex(h=>/(특기사항|종합의견)$/.test(h));
   const rows = items.map(it=>{
     const sid = normSid(it.sid), c = sid ? String(+sid.slice(1,3)) : "", n = sid ? String(+sid.slice(3)) : "", ni = it.ni||{};
-    const v = {"영역 구분":f.area, "학년도":String(t.year), "학기":String(t.term), "학년":sid ? sid[0] : "", "반":c, "번호":n, "반/번호":sid ? c+"/"+n : "", "과목":it.subj||"", "성명":String(it.name||"").trim(), "학생개인번호":ni.pid||it.pid||""};
+    const v = {"영역 구분":f.area, "학년도":String(t.year), "학기":String(t.term), "학년":sid ? sid[0] : "", "반":c, "번호":n, "반/번호":sid ? c+"/"+n : "", "과목":it.subj||"", "성명":String(it.name||"").trim(), "학생개인번호":neisPidOk(ni.pid) ? ni.pid : neisPidOk(it.pid) ? it.pid : ""};
     for (const k in NEIS_HEAD) if (ni[k]) v[NEIS_HEAD[k]] = ni[k];
     return heads.map((h,j)=> j===rec ? neisCellText(it.text) : (v[h] ?? ""));
   });
@@ -4788,7 +4839,9 @@ function neisTable(s){
   const xs = all.filter(o=>has(o) || normSid(o.x.sid)).sort((a,b)=>sidKey(a.x)-sidKey(b.x)||a.i-b.i);
   const T = neisGrid(NEIS_FORMS[s.cat] ? s.cat : "세특", xs.map(({x,ni})=>({sid:x.sid, name:x.name, pid:pidFor(x), text:neisCellText(x.result) || (ni&&ni.text) || "", subj, ni})));
   const orig = xs.filter(o=>!has(o) && o.ni && o.ni.text).length;
-  return {...T, n:xs.filter(has).length, total:xs.length, orig, blank:xs.filter(o=>!has(o)).length-orig, skipped:all.length-xs.length};
+  // 한 파일에 과목·부서·학년도·학기가 섞였으면 알림(나이스에는 하나씩 올림)
+  const mix = ["과목", NEIS_HEAD.club, "학년도", "학기"].map(h=>{ const j = T.heads.indexOf(h), v = j<0 ? [] : [...new Set(T.rows.map(r=>r[j]).filter(Boolean))]; return v.length>1 ? (h===NEIS_HEAD.club ? "부서" : h)+"("+v.slice(0,3).join("·")+(v.length>3 ? " 등" : "")+")" : ""; }).filter(Boolean).join(", ");
+  return {...T, mix, n:xs.filter(has).length, total:xs.length, orig, blank:xs.filter(o=>!has(o)).length-orig, skipped:all.length-xs.length};
 }
 function buildNeisXlsx(s, T){
   T = T || neisTable(s);
@@ -4832,15 +4885,17 @@ function buildNeisXlsx(s, T){
     {name:"xl/worksheets/sheet1.xml", text:sheet},
   ]);
 }
-async function exportXlsx(s){
+async function exportXlsx(s, sure){
+  const was = s.students.map(x=>neisWas(s, x)).filter(Boolean);
+  if (was.length && !sure){ confirmBox(neisWasNote(s, was)+". 과목 이름을 고친 것이면 그대로 내보내고, 다른 과목 글이면 취소하고 탭의 과목을 되돌리거나 탭을 나눠 주세요.", "그대로 내보내기", ()=>exportXlsx(s, true)); return; }
   let data, T;
   try{ T = neisTable(s); if (!T.n){ setStatus("내보낼 생기부 문장이 없어요.","bad"); return; } data = buildNeisXlsx(s, T); }
   catch(e){ setStatus("엑셀 파일을 만들지 못했어요. ‘엑셀용 전체 복사’를 이용해 주세요.","bad"); return; }
   const fname = "생기부_"+(s.name||"탭").replace(/[\\/:*?"<>|]/g,"_")+"_나이스.xlsx";
   const r = await saveXlsx(fname, data);
   if (r==="saved" || r==="downloaded"){
-    const more = [T.over ? "나이스 최대("+T.max.toLocaleString()+"바이트)를 넘는 학생 "+T.over+"명 — 줄여야 올라가요" : "", T.noSid ? "학번이 없는 "+T.noSid+"명은 학년·반·번호가 비어 있어요" : "", T.orig ? "아직 새로 만들지 않은 "+T.orig+"명은 나이스에서 받은 원래 글 그대로 넣었어요" : "", T.blank ? "글이 없는 "+T.blank+"명은 줄을 맞추려고 빈 칸으로 넣었어요(나이스에 이미 글이 있는 학생이면 그 줄은 지우고 올리세요)" : "", T.skipped ? "학번도 글도 없는 "+T.skipped+"명은 뺐어요" : ""].filter(Boolean);
-    setStatus("나이스 형식("+catOf(s.cat).label+") 엑셀 파일을 "+(r==="saved"?"저장했어요":"내려받았어요")+" — "+T.n+"명. 학생개인번호 "+(T.pidN===T.total ? "모두 채움" : T.pidN+"명 채움 · "+(T.total-T.pidN)+"명은 비움(나이스 양식을 아무 탭에 자료 불러오기로 넣어 두면 채워져요)")+"."+(more.length ? " "+more.join(" · ")+"." : ""), T.over ? "bad" : "good");
+    const more = [T.mix ? "이 파일에 "+T.mix+"가 섞여 있어요 — 나이스에는 하나씩 나눠 올리세요" : "", T.over ? "나이스 최대("+T.max.toLocaleString()+"바이트)를 넘는 학생 "+T.over+"명 — 줄여야 올라가요" : "", T.noSid ? "학번이 없는 "+T.noSid+"명은 학년·반·번호가 비어 있어요" : "", T.orig ? "아직 새로 만들지 않은 "+T.orig+"명은 나이스에서 받은 원래 글 그대로 넣었어요" : "", T.blank ? "글이 없는 "+T.blank+"명은 줄을 맞추려고 빈 칸으로 넣었어요(나이스에 이미 글이 있는 학생이면 그 줄은 지우고 올리세요)" : "", T.skipped ? "학번도 글도 없는 "+T.skipped+"명은 뺐어요" : ""].filter(Boolean);
+    setStatus("나이스 형식("+catOf(s.cat).label+") 엑셀 파일을 "+(r==="saved"?"저장했어요":"내려받았어요")+" — "+T.n+"명. 학생개인번호 "+(T.pidN===T.total ? "모두 채움" : T.pidN+"명 채움 · "+(T.total-T.pidN)+"명은 비움(나이스 양식을 아무 탭에 자료 불러오기로 넣어 두면 채워져요)")+"."+(more.length ? " "+more.join(" · ")+"." : ""), T.over || T.mix ? "bad" : "good");
   }
   else if (r==="failed") setStatus("파일 저장을 할 수 없어요. ‘엑셀용 전체 복사’를 이용해 주세요.","bad");
   else if (r==="blocked") setStatus("이 화면에서는 파일 저장이 막혀 있어요. ‘엑셀용 전체 복사’를 이용해 주세요.","bad");
@@ -5461,8 +5516,34 @@ function chkMaskNum(t, nums, keep){   // keep = 선생님이 개인번호가 아
   if (nums && nums.size && /\d{5}/.test(x)) x = x.replace(/(?<!\d)\d{5,13}(?!\d)/g, m => nums.has(m) ? "*".repeat(m.length) : m);
   return x;
 }
+// 명단에 있는 학번을 다르게 적은 것(2301 · 2-3-1 · 2학년 3반 1번)도 가림. '학번' 뒤에 늘어놓은 번호는 무조건, 그 밖의 네 자리는 단위가 확실히 붙은 수(2301년·2301개를·2301 m)만 빼고 가림(헷갈리면 가리는 쪽)
+const CHK_NUM_UNIT = "(?:\\s?(?:mm|cm|km|nm|m|mg|kg|g|mL|ml|L|K|J|kJ|N|W|kW|kWh|V|Hz|kHz|MHz|GHz|Pa|hPa|kPa|cal|kcal|eV|mol|ppm|rpm|dB|KB|MB|GB|px)(?![A-Za-z])|\\s?[%℃°㎏㎝㎜㎞㎖Ω]|년(?:도|대|간)?(?=$|[^가-힣]|에|의|을|를|이|은|는|과|와|부터|까지)|\\s?명이|\\s?(?:개|명|원|회|배|번째|미터|킬로미터|그램|킬로그램|초|분|시간|점|쪽|권)(?=$|[^가-힣]|를|을|가|는|은|로|씩|까지|부터|정도|이상|이하|미만))";
+// 글을 앞에서부터 훑어 숫자마다 따로 견줌(무엇으로 늘어놓았는지, 앞 번호가 이미 가려졌는지에 따라 결과가 달라지지 않게)
+function chkMaskSid(t, nums){
+  t = String(t); if (!nums || !nums.size) return t;
+  const L = /[1-3]\s*(?:학년\s*\d{1,2}\s*반\s*\d{1,2}\s*번|[-.\/·]\s*\d{1,2}\s*[-.\/·]\s*\d{1,2})(?!\d)/y, N = /[1-3]\d{3,4}(?!\d)/y, U = new RegExp("\\.\\d|"+CHK_NUM_UNIT, "y");
+  const at = (re, i) => { re.lastIndex = i; const m = re.exec(t); return m ? m[0] : ""; };
+  const isUnit = (i, e) => (at(U, e) || /\d\.$/.test(t.slice(Math.max(0, i-2), i))) && !/학\s?번[^\d\n]{0,6}(?:\d+[^\d\n]{1,4})*$/.test(t.slice(Math.max(0, i-120), i));
+  let out = "", i = 0;
+  while (i < t.length){
+    let m = "";
+    if (/[1-3]/.test(t[i]) && !(i && /\d/.test(t[i-1]))){
+      m = at(L, i); if (!m || !nums.has(normSid(m))) m = at(N, i);
+      if (m && (!nums.has(normSid(m)) || m.length===4 && isUnit(i, i+4))) m = "";
+    }
+    out += m ? chkSame(m, "*") : t[i]; i += m ? m.length : 1;
+  }
+  return out;
+}
+// 보이지 않는 글자(폭 없는 공백 등)는 빼고 f 로 가린 뒤 제자리에 도로 넣음
+function chkSkipZW(t, f){
+  t = String(t); const Z = /[\u200B-\u200D\u2060\uFEFF]/; if (!Z.test(t)) return f(t);
+  const s = [...t.split("")].filter(c => !Z.test(c)).join(""), r = f(s); if (r.length!==s.length) return f(t);
+  let i = 0; return t.split("").map(c => Z.test(c) ? c : r[i++]).join("");
+}
 function chkMaskAI(t, ids){
-  let x = chkMask(chkMaskNum(chkMaskPII(t), ids && ids.nums), ids);
+  t = String(t||"").replace(/[\u200C\u200D\u2060]/g, "\u200B");   // chkMask 가 폭 없는 공백은 빈칸으로 보고 이름을 찾음
+  let x = chkMask(chkSkipZW(t, s => chkMaskSid(chkMaskNum(chkMaskPII(s), ids && ids.nums), ids && ids.nums)), ids);
   for (const st of [...new Set((ids && ids.schools || []).map(chkNz).map(s => s.replace(/(?:여자)?(?:고등학교|중학교|초등학교|고교|여고|여중|고|중|초)$/, "")).filter(s => s.length>=2 && !CHK_SCH_SKIP.test(s)))].sort((a,b)=>b.length-a.length))
     x = x.replace(new RegExp("(?<![가-힣])"+st.split("").map(chkReEsc).join("\\s?")+"(?=$|[^가-힣]|\\s?(?:여자\\s?)?(?:고\\s?등\\s?학\\s?교|중\\s?학\\s?교|초\\s?등\\s?학\\s?교|고교|여고|여중)|(?:고|중|초)?(?:에서|에게|에|의|을|를|은|는|이|가|와|과|도|로|으로|부터|까지|만|생|출신|졸업|재학|학생|처럼|보다|하고)?(?![가-힣]))", "g"), m => chkSame(m, "○"));   // 2026-12-15 재검수: 확인한 학교는 접미사 없이도(다른 낱말 속 같은 글자는 그대로)
   x = x.replace(/(?<![가-힣])([가-힣]{2,6})(?=(?:여고|여중|고)(?:에서|에|의|을|를|은|는|이|와|과|로|생|학생|출신|졸업)?(?:[\s,.)]|$))/g, (m, _g, at, all) => CHK_SCH_SKIP.test(m) || (/^고(?:는)?(?:[\s,.)]|$)/.test(all.slice(at+m.length)) && !CHK_GO_SCH.test(m) && CHK_GO_VERB.test(m) && (/[하되]$/.test(m) || !/^고\s(?:학생|재학|출신|졸업|입학|축제|방문|탐방|견학|교사|선생|동아리|친구)/.test(all.slice(at+m.length)))) ? m : chkSame(m, "○"));
@@ -6383,11 +6464,32 @@ const CK_PIDS = (() => { try{ return new Map(JSON.parse(sessionStorage.getItem(C
 const ckPidNums = () => new Set([...CK_PIDS.values()].map(String).filter(Boolean));   // 글 속에 직접 적은 개인번호도 저장할 때 가림
 const ckPidKey = (sid, name) => sid+"|"+chkNz(name);
 function ckPidPut(sid, name, nx){
-  const p = String((nx||{}).pid||"").trim(); if (!p) return; CK_PIDS.set("#"+p, p);
+  const p = String((nx||{}).pid||"").trim(); if (!neisPidOk(p)) return; CK_PIDS.set("#"+p, p);
   const k = ckPidKey(sid, name); for (const q of nx.f ? [k, k+"|"+nx.f] : [k]) CK_PIDS.set(q, !CK_PIDS.has(q) || CK_PIDS.get(q)===p ? p : "");
 }
 // 새로고침한 뒤 채울 번호: 그 파일의 것 → 하나뿐인 것. 둘이라 모르면 "" , 본 적이 없으면 null
 function ckPidGet(sid, name, nx){ const k = ckPidKey(sid, name); for (const q of [k+"|"+((nx||{}).f||""), k]) if (CK_PIDS.has(q)) return CK_PIDS.get(q); return null; }
+// 한 번이라도 본 학생의 이름(n)·학번(i)·학교(s): 명단에서 지워도 다른 학생 글에 남아 있을 수 있어 AI 로 보낼 때는 계속 가림. 저장은 남은 글에 나오는 것만(CK.gone), 자료를 모두 지우면 같이 지움
+const CK_SEEN = {n:new Set(), i:new Set(), s:new Set()};
+function ckIdsNow(){
+  const o = {n:[], i:[], s:[]};
+  for (const d of CK.docs){ o.n.push(d.name, ...(d.names||[]), ...(d.others||[])); o.s.push(...(d.schools||[])); o.i.push(ckSidOf(d)); }
+  for (const b of CK.nxb||[]){ o.n.push(b.name); o.i.push(b.sid); }
+  for (const k of ["n","i","s"]) o[k] = new Set(o[k].map(x => chkNz(x||"")).filter(x => x.length >= 2));
+  return o;
+}
+function ckSeenAdd(){ const now = ckIdsNow(); for (const k of ["n","i","s"]) for (const x of [...now[k], ...((CK.gone||{})[k]||[])]) CK_SEEN[k].add(x); return now; }   // 처음 열 때(checker_out.js 끝)와 저장할 때마다
+function ckSeenStash(){
+  delete CK.nms;
+  if (!CK.docs.length){ for (const k of ["n","i","s"]) CK_SEEN[k].clear(); delete CK.gone; return; }
+  const now = ckSeenAdd(), gone = {n:[], i:[], s:[]}; let any = 0, T = null;
+  for (const k of ["n","i","s"]) for (const x of CK_SEEN[k]) if (!now[k].has(x)){
+    T = T || ckAllEntries().flatMap(({en}) => [en.text, en.orig||""]).map(t => String(t).replace(/[\s\u200B-\u200D\u2060]/g, ""));   // 글마다 빈칸·줄바꿈을 빼고 찾음(가릴 때도 사이의 빈칸·줄바꿈을 봐줌)
+    const w = x.replace(/\s/g, ""), v = k==="s" ? w.replace(/(?:여자)?(?:고등학교|중학교|초등학교|고교|여고|여중|고|중|초)$/, "") || w : k==="n" && /^[가-힣]{3}$/.test(w) ? w.slice(1) : w;
+    if (T.some(t => t.includes(v)) || k==="i" && ckAllEntries().some(({en}) => [en.text, en.orig||""].some(t => chkSkipZW(t, s => chkMaskSid(s, new Set([w])))!==String(t)))){ gone[k].push(x); any = 1; }
+  }
+  if (any) CK.gone = gone; else delete CK.gone;
+}
 let CK_PIDN = 0;   // 글을 마지막으로 다시 가렸을 때 알던 번호 수
 // 새 실제 번호를 알게 되면 이미 넣은 글(처음 글·되돌리기 글까지)에서도 가림. 확인해 둔 숫자라도 실제 번호면 뺌. 글자 수가 같아 점검 자리는 그대로
 function ckRemask(){
@@ -6397,11 +6499,12 @@ function ckRemask(){
   walk(CK.docs);
 }
 function ckPidStash(){
+  if (CK.docs.length){ ckSeenAdd(); for (const b of CK.nxb||[]) ckPidPut(b.sid, b.name, b.nx); }   // 아래에서 빠질 줄의 이름·번호도 먼저 기억(AI 앞에서 가림)
   // 나이스 파일에서 온 글 없는 학생 줄: 그 파일의 학생이 하나도 안 남았으면 지움(방금 넣은 것은 둠)
   if (CK.nxb){ const f = new Set(CK.docs.flatMap(d => d.entries.map(en => (en.nx||{}).f)).filter(Boolean)); CK.nxb = CK.nxb.filter(b => f.has(b.nx.f) || b._t && Date.now()-b._t < 120000 && CK.docs.length); }
   if (!CK.docs.length) CK_PIDS.clear();
-  else { for (const d of CK.docs) for (const en of d.entries) ckPidPut(ckSidOf(d), ckNameOf(d), en.nx); for (const b of CK.nxb||[]) ckPidPut(b.sid, b.name, b.nx); }
-  ckRemask();
+  else { for (const d of CK.docs) for (const en of d.entries) ckPidPut(ckSidOf(d), ckNameOf(d), en.nx); }
+  ckSeenStash(); ckRemask();
   try{ sessionStorage.setItem(CHK_KEY+".pid", JSON.stringify([...CK_PIDS])); }catch(e){}
 }
 // 나이스 파일 하나에서 온 줄끼리 묶이게 파일 번호를 적어 둠(다른 반 파일의 빈 줄이 섞이지 않게)
@@ -6834,9 +6937,9 @@ function ckNxFit(en, areaToo){
 function ckMetaEdit(en){
   const sub = el("input",{type:"text", value:en.subject||"", placeholder:"과목 이름(세특만)", class:"ck-in"});
   return el("div",{class:"ck-meta"},
-    el("div",{class:"ck-seg sm"}, ...CHK_AREAS.map(a => el("button",{type:"button", class:en.area===a?"on":"", onclick:() => { if (en.area===a) return; en.area = a; if (a!=="세특") en.subject = ""; ckNxFit(en, true); ckCheck(en, true); chkSave(); ckSheet(); }}, CHK_LABEL[a]))),
-    el("div",{class:"ck-seg sm"}, ...[1,2,3].map(g => el("button",{type:"button", class:en.grade===g?"on":"", onclick:() => { en.grade = g; delete en.gAuto; ckCheck(en, true); chkSave(); ckSheet(); }}, g+"학년"))),
-    en.area==="세특" ? el("div",{class:"row"}, sub, el("button",{type:"button", class:"ck-btn line sm", onclick:() => { { const v = chkMaskPII(sub.value.trim()); if (v!==en.subject){ en.subject = v; ckNxFit(en); } } ckCheck(en, true); chkSave(); ckSheet(); }}, "과목 바꾸기")) : null);
+    el("div",{class:"ck-seg sm"}, ...CHK_AREAS.map(a => el("button",{type:"button", class:en.area===a?"on":"", onclick:() => { if (en.area===a) return; en.area = a; en.meta = 1; if (a!=="세특") en.subject = ""; ckNxFit(en, true); if (en.nx) delete en.nx.was; ckCheck(en, true); chkSave(); ckSheet(); }}, CHK_LABEL[a]))),
+    el("div",{class:"ck-seg sm"}, ...[1,2,3].map(g => el("button",{type:"button", class:en.grade===g?"on":"", onclick:() => { if (en.grade!==g) en.meta = 1; en.grade = g; delete en.gAuto; ckCheck(en, true); chkSave(); ckSheet(); }}, g+"학년"))),
+    en.area==="세특" ? el("div",{class:"row"}, sub, el("button",{type:"button", class:"ck-btn line sm", onclick:() => { { const v = chkMaskPII(sub.value.trim()); if (v!==en.subject){ en.subject = v; en.meta = 1; ckNxFit(en); if (en.nx) delete en.nx.was; } } ckCheck(en, true); chkSave(); ckSheet(); }}, "과목 바꾸기")) : null);
 }
 
 // ---------- 넣기 ----------
@@ -6972,7 +7075,8 @@ function chkPasteBox(){
 
 // 생성기 탭에서 가져오기: 탭마다 학생의 '생기부 문장'
 function chkFromGen(){
-  const tabs = (state.subjects||[]).filter(s => s.students.some(x => (x.result||"").trim()));
+  const oldOf = ids => ckAllEntries().filter(({en}) => [...ids].some(id => (en.nx||{}).f==="g"+id));   // 앞서 이 탭들에서 가져온 칸
+  const tabs = (state.subjects||[]).filter(s => s.students.some(x => (x.result||"").trim()) || oldOf([s.id]).length);
   if (!tabs.length) return chkToast("생성기에 만들어 둔 생기부 문장이 없어요.", "bad");
   const pick = new Set(tabs.map(s => s.id)); let grade = ckDefGrade() || 3;
   const list = el("div",{class:"ck-pick"}, ...tabs.map(s => el("label",{class:"ck-pick-i"}, el("input",{type:"checkbox", checked:true, onchange:e => { e.target.checked ? pick.add(s.id) : pick.delete(s.id); }}), el("b",{text:s.name||CHK_LABEL[s.cat]}), el("span",{text:CHK_LABEL[s.cat]+" · "+s.students.filter(x => (x.result||"").trim()).length+"명"}))));
@@ -6981,18 +7085,25 @@ function chkFromGen(){
   showModal(el("h2",{text:"생성기에서 가져오기"}), el("p",{class:"hint", style:"margin:0", text:"고른 탭의 ‘생기부 문장’을 학생별로 모아 점검해요. 아직 만들지 않은 학생은 나이스에서 받은 원래 글이 있으면 그 글을 넣어요. 학번 첫 자리로 학년을 알 수 없으면 아래 학년으로 넣어요."}), list,
     el("div",{class:"f"}, el("b",{text:"학년(학번으로 모를 때)"}), gseg),
     el("div",{class:"row", style:"justify-content:flex-end"}, el("button",{onclick:closeModal}, "취소"), el("button",{class:"primary", onclick:() => {
+      // 다시 가져오면 그 탭의 옛 칸은 새것으로 바꿈(탭에서 지우거나 비운 학생의 옛 글이 나이스 파일에 남지 않게). 점검기에서 손댄 칸이 있으면 먼저 물음
+      const olds = oldOf(pick), worked = olds.filter(({en}) => en.orig!=null || en.ai || en.meta || Object.keys(en.okx||{}).length || (en.sugg||[]).some(x => x.state && x.state!=="new")).length;   // meta = 영역·과목·학년을 직접 바꿈
+      const go = () => {
       const by = new Map(), blank = [];
       for (const s of tabs) if (pick.has(s.id)) for (const st of s.students){
-        const ni = neisFor(s, st), text = (st.result||"").trim() || String((ni||{}).text||"").trim(), nx = {...(ni||{form:s.cat}), pid:pidFor(st), f:"g"+s.id}, area = s.cat; delete nx.text;
-        if (!text){ if (normSid(st.sid)) blank.push({sid:normSid(st.sid), name:chkNz(st.name), area, subject: area==="세특" ? (s.subjName || s.name || "") : "", nx}); continue; }
-        const k = (st.sid||"")+"|"+chkNz(st.name); if (!by.has(k)) by.set(k, {name:chkNz(st.name), sid:st.sid||"", entries:[]});
-        const sid = String(st.sid||"").replace(/\D/g,""); const g = sid.length>=4 && /^[1-3]/.test(sid) ? +sid[0] : grade;
-        by.get(k).entries.push({grade:g, area:s.cat, subject: s.cat==="세특" ? (s.subjName || s.name || "") : "", text, nx});
+        const ni = neisFor(s, st), text = (st.result||"").trim() || String((ni||{}).text||"").trim(), was = neisWas(s, st), nx = {...(ni||{form:s.cat}), pid:pidFor(st), f:"g"+s.id, ...(was ? {was} : {})}, area = s.cat, subject = area==="세특" ? ((ni||{}).subject || s.subjName || s.name || "") : ""; delete nx.text;   // 과목은 나이스 줄의 것(통합과학1·2 가 한 탭에 있으면 파일을 따로 냄)
+        if (!text){ if (normSid(st.sid) || chkNz(st.name)) blank.push({sid:normSid(st.sid), name:chkNz(st.name), area, subject, nx}); continue; }
+        const k = sidOf(st.sid)+"|"+chkNz(st.name); /* '2-3-1'·'2학년 3반 1번'도 20301 로 */ if (!by.has(k)) by.set(k, {name:chkNz(st.name), sid:sidOf(st.sid), entries:[]});
+        const sid = sidOf(st.sid).replace(/\D/g,""); const g = sid.length>=4 && /^[1-3]/.test(sid) ? +sid[0] : grade;
+        by.get(k).entries.push({grade:g, area, subject, text, nx});
       }
-      const prev = ckPrevScope(), got = []; for (const x of by.values()){ const d = ckMakeDoc({name:x.name, others:[], schools:[], entries:x.entries}, {sid:x.sid}, "생성기"); CK.docs.push(d); got.push(d); }
-      if (blank.length){ const gs = new Set(blank.map(b => b.nx.f)); CK.nxb = (CK.nxb||[]).filter(b => !gs.has(b.nx.f)).concat(blank); }
+      const prev = ckPrevScope(), got = [], drop = new Set(olds.map(o => o.en)); if (drop.size){ CK.docs.forEach(d => { d.entries = d.entries.filter(en => !drop.has(en)); }); CK.docs = CK.docs.filter(d => d.entries.length); }
+      for (const x of by.values()){ const d = ckMakeDoc({name:x.name, others:[], schools:[], entries:x.entries}, {sid:x.sid}, "생성기"); CK.docs.push(d); got.push(d); }
+      CK.nxb = (CK.nxb||[]).filter(b => ![...pick].some(id => b.nx.f==="g"+id)).concat(blank);   // 고른 탭의 빈 줄은 늘 새로(그 사이 탭에서 지운 학생이 남지 않게)
       const nt = ckAfterAdd(prev, got);
-      chkSave(); closeModal(); chkRender(); chkToast("생성기에서 학생 "+got.length+"명을 가져왔어요."+(nt ? " "+nt+"." : ""), nt ? "bad" : "good");
+      chkSave(); closeModal(); chkRender(); const wasN = got.reduce((a, d) => a + d.entries.filter(x => (x.nx||{}).was).length, 0);
+      chkToast("생성기에서 학생 "+got.length+"명을 가져왔어요."+(nt ? " "+nt+"." : "")+(wasN ? " 다른 과목·항목의 나이스 양식에서 온 글이 "+wasN+"칸 있어요. 탭의 과목이 맞는지 확인하세요." : ""), nt || wasN ? "bad" : "good");
+      };
+      if (worked) confirmBox("고른 탭에서 앞서 가져온 글 가운데 점검기에서 고치거나(영역·과목·학년 포함) AI로 점검한 "+worked+"칸이 있어요. 다시 가져오면 생성기의 지금 글로 바뀌고 그 고침은 사라져요.", "다시 가져오기", go); else go();
     }}, "가져와서 점검하기")));
 }
 
@@ -7070,8 +7181,8 @@ async function chkAIOne(en, single, signal){
   }
 }
 // AI 로 실제 보내는 글(가린 글) 미리 보기 — 한 칸·일괄 모두 이 창을 거침
-function ckAIIds(){ const allN = [], allS = []; for (const x of CK.docs){ allN.push(x.name||"", ...(x.names||[]), ...(x.others||[])); allS.push(...(x.schools||[])); } return {names:[...new Set(allN.filter(Boolean))], schools:[...new Set(allS.filter(Boolean))], nums:ckAINums()}; }
-function ckAINums(){ const n = ckPidNums(); for (const d of CK.docs){ const s = ckSidOf(d); if (s) n.add(s); for (const en of d.entries) if (en.nx && en.nx.pid) n.add(String(en.nx.pid)); } for (const b of CK.nxb||[]){ if (b.sid) n.add(b.sid); if (b.nx.pid) n.add(String(b.nx.pid)); } n.delete(""); return n; }
+function ckAIIds(){ const allN = [], allS = []; for (const x of CK.docs){ allN.push(x.name||"", ...(x.names||[]), ...(x.others||[])); allS.push(...(x.schools||[])); } for (const b of CK.nxb||[]) allN.push(b.name||""); allN.push(...CK_SEEN.n); allS.push(...CK_SEEN.s);   /* 글이 없거나 명단에서 지운 학생의 이름·학번·학교도 다른 학생 글에 나올 수 있음 */ return {names:[...new Set(allN.filter(Boolean))], schools:[...new Set(allS.filter(Boolean))], nums:ckAINums()}; }
+function ckAINums(){ const n = ckPidNums(); for (const d of CK.docs){ const s = ckSidOf(d); if (s) n.add(s); for (const en of d.entries) if (en.nx && en.nx.pid) n.add(String(en.nx.pid)); } for (const b of CK.nxb||[]){ if (b.sid) n.add(b.sid); if (b.nx.pid) n.add(String(b.nx.pid)); } CK_SEEN.i.forEach(x => n.add(x)); n.delete(""); return n; }
 function ckAIPreview(list, go){
   const ids = ckAIIds(), show = list, snap = list.map(en => en.area+"|"+en.subject+"|"+en.grade+"|"+en.text);   // 모든 칸을 보여 줌(코덱스 3차: 보지 못한 칸이 나가지 않게)
   setModalWide(true);
@@ -7329,11 +7440,12 @@ const ckSort = list => list.slice().sort((a,b) => (CK.docs.indexOf(a.d)-CK.docs.
 // ---------- 나이스 형식(2026-12-25 사용자 '나이스에서 받은 파일과 형식이 달라 붙여넣기가 애매해 · 점검기에서 내보내는 파일도 형식을 맞춰야 해') ----------
 // 생성기의 neisGrid·buildNeisXlsx 를 그대로 씀. 묶음 = 영역 · 과목 · 학기. 줄 = 학번순, 같은 파일에서 글이 없던 학생 줄(CK.nxb)도 빈 칸으로 넣어 나이스 파일과 줄을 맞춤
 const ckSidOf = d => { const m = String(d.label||"").match(/^(\d{4,5})(?=\s|$)/) || String(d.label||"").match(/^([1-3]-\d{1,2})반 (\d{1,2})번/); return m ? normSid(m[2] ? m[1]+"-"+m[2] : m[1]) : ""; };
+ckSeenAdd();   // 지난번에 저장한 학생의 이름·학번·학교(ckSidOf 뒤라야 함)
 const ckNameOf = d => (d.names && d.names[0]) || String(d.label||"").replace(/^\d{4,5}\s+/, "").replace(/^(?:[1-3]-)?\d{1,2}반 \d{1,2}번\s*/, "");
-const ckNeisPid = (nx, sid, name) => (nx && nx.pid) || (ckPidGet(sid, name, nx) ?? pidFor({sid, name}));
+const ckNeisPid = (nx, sid, name) => (nx && neisPidOk(nx.pid) && nx.pid) || (ckPidGet(sid, name, nx) ?? pidFor({sid, name}));
 const ckPidOpp = (a, b) => !!(a.pid && b.pid && String(a.pid)!==String(b.pid));   // 학생개인번호가 서로 다름 = 같은 학생으로 보지 않음
 function ckNeisGroups(ents){
-  const G = new Map(), st = {old:0, etc:0, dup:0, mask:0, err:0, two:0};
+  const G = new Map(), st = {old:0, etc:0, dup:0, mask:0, err:0, two:0, was:0, wasOf:[]};
   const base = (area, subject, nx) => [area, area==="세특" ? chkNz(subject) : chkNz((nx||{}).club), (nx||{}).year||"", (nx||{}).term||""].join("|"), key = (a, s, nx) => base(a, s, nx)+"|"+((nx||{}).f||"");   // f = 어느 파일(또는 생성기 탭)에서 왔는지
   for (const {d, en} of ckSort(ents)){
     if (!NEIS_FORMS[en.area]){ st.etc++; continue; }
@@ -7341,12 +7453,14 @@ function ckNeisGroups(ents){
     if (en.grade && g && en.grade !== g){ st.old++; continue; }   // 지난 학년 글은 나이스에 올릴 수 없음
     const k = key(en.area, en.subject, en.nx); if (!G.has(k)) G.set(k, {area:en.area, subject:en.subject||"", nx:en.nx||{}, base:base(en.area, en.subject, en.nx), items:[]});
     const name = ckNameOf(d), fin = chkFinal(en), items = G.get(k).items, it = {sid, name, pid:ckNeisPid(en.nx, sid, name), text:fin, subj:en.subject||"", ni:en.nx||null, has:true};
+    if (en.nx && en.nx.was){ st.was++; if (!st.wasOf.includes(en.nx.was)) st.wasOf.push(en.nx.was); }   // 생성기 탭의 과목을 바꾼 뒤 가져온 글(neisWas)
     if (ckCount(en).err) st.err++; if (/\*{3,}/.test(fin)) st.mask++;
     const at = sid ? items.findIndex(x => x.sid===sid && chkNz(x.name)===chkNz(name) && !ckPidOpp(x, it)) : -1;
     if (at >= 0){ items[at] = it; st.dup++; } else items.push(it);   // 같은 학생·같은 칸을 두 번 넣었으면 나중 것
   }
   for (const b of CK.nxb||[]){
     const g = G.get(key(b.area, b.subject, b.nx)); if (!g || !b.sid || g.items.some(x => x.sid===b.sid)) continue;
+    if (/^[1-3]/.test(b.sid) && !ckScope().includes(+b.sid[0])) continue;   // 글 있는 칸과 같이 고른 학년만
     g.items.push({sid:b.sid, name:b.name, pid:ckNeisPid(b.nx, b.sid, b.name), text:"", subj:b.subject, ni:b.nx, has:false});
   }
   // 같은 과목·학기를 여러 파일로 넣었으면 파일마다 따로, 제 글 그대로 냄(파일끼리 글을 옮기지 않음: 다른 학생에게 붙을 수 있음). 같은 학생이 두 파일에 있는데 글이 다르면 알림
@@ -7356,6 +7470,7 @@ function ckNeisGroups(ents){
   for (const g of out){
     g.items = g.items.map((x, i) => ({x, i})).sort((a, b) => sidKey(a.x)-sidKey(b.x) || a.i-b.i).map(o => o.x);
     g.name = g.area==="세특" ? (g.subject || "과목 모름") : CHK_LABEL[g.area]+(g.nx.club ? "_"+g.nx.club : "");
+    if (out.some(o => o.area===g.area && o.subject===g.subject && (o.nx.year||"")!==(g.nx.year||"")) && g.nx.year) g.name += "_"+g.nx.year+"학년도";
     if (out.some(o => o.area===g.area && o.subject===g.subject && (o.nx.term||"")!==(g.nx.term||"")) && g.nx.term) g.name += "_"+g.nx.term+"학기";
     if (out.filter(o => o.base===g.base).length > 1){ const c = [...new Set(g.items.map(x => normSid(x.sid)).filter(Boolean).map(s => s[0]+"-"+(+s.slice(1,3))))]; g.name += "_"+(c.length===1 ? c[0]+"반" : "파일"+(out.filter(o => o.base===g.base).indexOf(g)+1)); }
     g.T = neisGrid(g.area, g.items); g.n = g.items.filter(x => x.has).length;
@@ -7364,13 +7479,19 @@ function ckNeisGroups(ents){
 }
 function ckNeisNote({groups, st}){
   const sum = f => groups.reduce((a, g) => a + f(g), 0), tot = sum(g => g.items.length), pid = sum(g => g.T.pidN), over = sum(g => g.T.over), noSid = sum(g => g.T.noSid), blank = tot - sum(g => g.n);
-  return {bad: !!(over || st.mask || st.err || noSid || st.dup || st.two), text:[
-    over ? "나이스 최대 바이트를 넘은 "+over+"칸은 줄여야 올라가요" : "", st.err ? "오류가 남은 "+st.err+"칸이 들어 있어요" : "", st.mask ? "개인정보를 *로 가린 "+st.mask+"칸은 고치고 올리세요" : "",
+  return {bad: !!(over || st.was || st.mask || st.err || noSid || st.dup || st.two), text:[
+    st.was ? "다른 과목·항목의 나이스 양식에서 온 글 "+st.was+"칸이 들어 있어요. 과목이 맞는지 확인하고 올리세요" : "", over ? "나이스 최대 바이트를 넘은 "+over+"칸은 줄여야 올라가요" : "", st.err ? "오류가 남은 "+st.err+"칸이 들어 있어요" : "", st.mask ? "개인정보를 *로 가린 "+st.mask+"칸은 고치고 올리세요" : "",
     st.two ? "같은 학생 "+st.two+"명이 두 파일에 다른 글로 들어 있어요. 파일마다 제 글로 냈으니 맞는 파일만 올리세요" : "",
     noSid ? "학번을 모르는 "+noSid+"명은 학년·반·번호가 비어 있어요" : "", pid<tot ? "학생개인번호 "+(tot-pid)+"명은 비어 있어요(나이스에서 받은 엑셀로 점검하면 채워져요)" : "",
     blank ? "글이 없는 "+blank+"명은 줄을 맞추려고 빈 칸으로 넣었어요" : "", st.dup ? "두 번 들어온 "+st.dup+"칸은 나중 것만 넣었어요" : "", st.old ? "지난 학년 글 "+st.old+"칸은 뺐어요" : "", st.etc ? "나이스 양식이 없는 영역 "+st.etc+"칸은 뺐어요" : ""].filter(Boolean).join(" · ")};
 }
-async function chkNeisXlsx(ents){
+// 생성기 탭의 과목을 바꾼 뒤 가져온 글이 있으면 받기·복사 전에 물어봄(생성기의 나이스 형식 내보내기와 같게). 물어봤으면 true
+function ckWasAsk(ents, okLabel, go){
+  const st = ckNeisGroups(ents).st; if (!st.was) return false;
+  confirmBox("나이스 "+st.wasOf.slice(0,3).join("·")+(st.wasOf.length>3 ? " 등" : "")+" 양식에서 온 글 "+st.was+"칸이 지금은 다른 과목·항목으로 들어 있어요. 과목 이름을 고친 것이면 그대로 하고, 다른 과목 글이면 취소하고 생성기 탭의 과목을 되돌린 뒤 다시 가져오거나 칸을 열어 과목을 바꿔 주세요.", okLabel, go); return true;
+}
+async function chkNeisXlsx(ents, sure){
+  if (!sure && ckWasAsk(ents, "그대로 받기", () => chkNeisXlsx(ents, true))) return;
   let R, data, fname, type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   try{
     R = ckNeisGroups(ents);
@@ -7395,7 +7516,8 @@ function chkNeisHtml(groups){
   const td = (v, t) => "<"+t+" style=\"mso-number-format:'\\@';border:.5pt solid #000;vertical-align:middle\">"+ckH(v).replace(/\r?\n/g, '<br style="mso-data-placement:same-cell">')+"</"+t+">";
   return groups.map(g => "<table>"+[g.T.heads, ...g.T.rows].map((r, i) => "<tr>"+r.map(v => td(v, i ? "td" : "th")).join("")+"</tr>").join("")+"</table>").join("<br>");
 }
-async function chkNeisCopy(ents, btn){
+async function chkNeisCopy(ents, btn, sure){
+  if (!sure && ckWasAsk(ents, "그대로 복사", () => chkNeisCopy(ents, btn, true))) return;
   const R = ckNeisGroups(ents); if (!R.groups.length) return chkToast("복사할 칸이 없어요. 점검할 학년을 확인해 주세요.", "bad");
   const nt = ckNeisNote(R), msg = "나이스 양식과 같은 칸으로 "+R.groups.reduce((a, g) => a+g.n, 0)+"칸을 복사했어요. 엑셀 빈 시트 A1에 붙여넣으세요."+(nt.text ? " "+nt.text+"." : "");
   const tsv = chkTSV(R.groups);
